@@ -22,6 +22,15 @@ export const Route = createFileRoute('/directory')({
     ...(search['area'] !== undefined ? { area: linkTextParam(search['area']) } : search['state'] !== undefined && { area: `MY/${linkTextParam(search['state'])}` }),
     ...(search['service'] !== undefined && { service: linkTextParam(search['service']) }),
   }),
+  /* The router keeps query keys a page does not read, so the URL is rebuilt from the two this page does: ?state= goes once read. */
+  search: {
+    middlewares: [
+      ({ search, next }) => {
+        const { area, service } = next(search);
+        return { ...(area !== undefined && { area }), ...(service !== undefined && { service }) };
+      },
+    ],
+  },
   loaderDeps: ({ search }) => ({ area: search.area ?? '', service: search.service ?? '' }),
   loader: ({ deps }) => directoryPage({ data: deps }),
   head: () => ({
