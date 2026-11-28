@@ -25,7 +25,7 @@ export const Route = createFileRoute('/social/invites')({
   component: Invites,
 });
 
-const STATE: Record<InviteState, string> = { live: 'Unused', used: 'Used', expired: 'Ran out', revoked: 'Revoked' };
+const STATE: Record<InviteState, string> = { live: 'Unused', used: 'Used', expired: 'Ran out', revoked: 'Withdrawn' };
 const left = (n: number) => (n === 1 ? '1 invite left' : `${n} invites left`);
 
 function Invites() {
@@ -59,7 +59,7 @@ function Invites() {
       </div>
       {revoked && (
         <p className="note" role="status">
-          Revoked. The link no longer works, and the invite is yours again.
+          Withdrawn. The link no longer works, and the invite is yours again.
         </p>
       )}
       {failure && (
@@ -70,7 +70,7 @@ function Invites() {
       {link && (
         <div className="invite-link">
           <p>
-            <b>Your invite link.</b> Send it to one person. It works once, for {INVITE_DAYS} days, and shows only now: revoke it and make another if you lose it.
+            <b>Your invite link.</b> Send it to one person. It works once, for {INVITE_DAYS} days, and shows only now: withdraw it and make another if you lose it.
           </p>
           <label className="label-text" htmlFor="invite-link">
             Invite link
@@ -92,7 +92,7 @@ function Invites() {
         </h2>
         {allowance.eligible ? (
           <>
-            <p>You have {MEMBER_INVITES} in all. A used one is spent; revoke one nobody has used and it comes back, as does one that runs out.</p>
+            <p>You have {MEMBER_INVITES} in all. A used one is spent; withdraw one nobody has used and it comes back, as does one that runs out.</p>
             {allowance.left > 0 && (
               <form method="POST" onSubmit={make}>
                 <button className="btn" type="submit">
@@ -137,7 +137,7 @@ function Invites() {
                 {invite.state === 'live' && (
                   <div className="actions">
                     <button className="btn sm ghost" type="button" onClick={() => takeBack(invite.id)}>
-                      Revoke<span className="sr-only">: the link made {formatDay(invite.createdAt)}</span>
+                      Withdraw<span className="sr-only">: the link made {formatDay(invite.createdAt)}</span>
                     </button>
                   </div>
                 )}

@@ -8,7 +8,7 @@ import { socialTitle } from '../../lib/title.ts';
 export const Route = createFileRoute('/social')({
   loader: async ({ context }) => ({ ...(await socialChrome()), member: context.member && { name: context.member.name }, now: new Date().toISOString() }),
   head: () => ({
-    meta: [...socialTitle(), { name: 'description', content: 'The people in accountancy worth following. Every credential ticked, every claim sourced.' }],
+    meta: [...socialTitle(), { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }, { name: 'description', content: 'The people in accountancy worth following. Every credential ticked, every claim sourced.' }],
     links: [{ rel: 'stylesheet', href: socialCss }],
   }),
   notFoundComponent: SocialNotFound,

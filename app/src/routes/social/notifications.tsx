@@ -6,6 +6,7 @@ import { formatMonth, tally } from '../../../../src/lib/format.ts';
 import { Ago } from '../../components/social/Ago.tsx';
 import type { Notice } from '../../../../src/server/social-notifications.ts';
 import { Avatar } from '../../components/social/Avatar.tsx';
+import { useConfirm } from '../../components/social/ConfirmDialog.tsx';
 import { Tick } from '../../components/social/Tick.tsx';
 import { useAction } from '../../components/useAction.ts';
 import { decideCosign, openNotifications } from '../../functions/social-notifications.ts';
@@ -161,56 +162,8 @@ function Notifications() {
           Needs you
         </h2>
         {requests.length + due.length === 0 && <p className="small">Nothing waiting on you.</p>}
-        {requests.map(({ entry, author }) => (
-          <article key={entry.id} className="alert-card card" aria-labelledby={`cosign-${entry.id}`}>
-            <div className="by">
-              <Avatar name={author.name} track={author.track} sealed={author.sealed} size="sm" />
-              <p id={`cosign-${entry.id}`}>
-                <SocialLink to="/social/@{$handle}" params={{ handle: author.handle }}>
-                  <b>{author.name}</b>
-                </SocialLink>{' '}
-                asked you to co-sign a casebook entry.
-              </p>
-              <span className="ago">
-                <Ago at={entry.createdAt} />
-              </span>
-            </div>
-            <dl className="entry-mini">
-              <dt>Work</dt>
-              <dd>
-                {entry.service} · {entry.industry}
-              </dd>
-              <dt>Band</dt>
-              <dd>{entry.band}</dd>
-              <dt>Framework</dt>
-              <dd>{entry.framework}</dd>
-              <dt>Year</dt>
-              <dd>{entry.year}</dd>
-              <dt>Their role</dt>
-              <dd>{entry.role}</dd>
-              {entry.areas.length > 0 && (
-                <>
-                  <dt>Areas</dt>
-                  <dd>{entry.areas.join(', ')}</dd>
-                </>
-              )}
-              {entry.note && (
-                <>
-                  <dt>Note</dt>
-                  <dd>{entry.note}</dd>
-                </>
-              )}
-            </dl>
-            <p className="small">Co-sign only if you worked on it or reviewed it. Your name shows on their entry. You answer once.</p>
-            <div className="actions">
-              <button className="btn sm" type="button" onClick={() => answer(entry.id, 'signed')}>
-                Co-sign<span className="sr-only"> {author.name}’s entry</span>
-              </button>
-              <button className="btn sm ghost" type="button" onClick={() => answer(entry.id, 'declined')}>
-                Decline<span className="sr-only"> {author.name}’s entry</span>
-              </button>
-            </div>
-          </article>
+        {requests.map((request) => (
+          <CosignRequest key={request.entry.id} request={request} answer={answer} />
         ))}
         {due.map((claim) => (
           <article key={claim.id} className="alert-card card due">
@@ -268,5 +221,77 @@ function Notifications() {
         )}
       </section>
     </div>
+  );
+}
+
+type CosignAsk = ReturnType<typeof Route.useLoaderData>['requests'][number];
+
+function CosignRequest({ request: { entry, author }, answer }: { request: CosignAsk; answer: (entry: number, outcome: 'signed' | 'declined') => Promise<void> }) {
+  const sign = useConfirm({
+    title: `Co-sign ${author.name}’s entry?`,
+    body: 'Your name shows on their casebook entry. You can’t change your answer later.',
+    confirm: 'Co-sign',
+    danger: false,
+    onConfirm: () => answer(entry.id, 'signed'),
+  });
+  const decline = useConfirm({
+    title: `Decline ${author.name}’s entry?`,
+    body: 'They are told you declined, without a reason. You can’t change your answer later.',
+    confirm: 'Decline',
+    danger: false,
+    onConfirm: () => answer(entry.id, 'declined'),
+  });
+  return (
+    <article className="alert-card card" aria-labelledby={`cosign-${entry.id}`}>
+      <div className="by">
+        <Avatar name={author.name} track={author.track} sealed={author.sealed} size="sm" />
+        <p id={`cosign-${entry.id}`}>
+          <SocialLink to="/social/@{$handle}" params={{ handle: author.handle }}>
+            <b>{author.name}</b>
+          </SocialLink>{' '}
+          asked you to co-sign a casebook entry.
+        </p>
+        <span className="ago">
+          <Ago at={entry.createdAt} />
+        </span>
+      </div>
+      <dl className="entry-mini">
+        <dt>Work</dt>
+        <dd>
+          {entry.service} · {entry.industry}
+        </dd>
+        <dt>Band</dt>
+        <dd>{entry.band}</dd>
+        <dt>Framework</dt>
+        <dd>{entry.framework}</dd>
+        <dt>Year</dt>
+        <dd>{entry.year}</dd>
+        <dt>Their role</dt>
+        <dd>{entry.role}</dd>
+        {entry.areas.length > 0 && (
+          <>
+            <dt>Areas</dt>
+            <dd>{entry.areas.join(', ')}</dd>
+          </>
+        )}
+        {entry.note && (
+          <>
+            <dt>Note</dt>
+            <dd>{entry.note}</dd>
+          </>
+        )}
+      </dl>
+      <p className="small">Co-sign only if you worked on it or reviewed it. Your name shows on their entry. You answer once.</p>
+      <div className="actions">
+        <button className="btn sm" type="button" onClick={sign.open}>
+          Co-sign<span className="sr-only"> {author.name}’s entry</span>
+        </button>
+        <button className="btn sm ghost" type="button" onClick={decline.open}>
+          Decline<span className="sr-only"> {author.name}’s entry</span>
+        </button>
+      </div>
+      {sign.dialog}
+      {decline.dialog}
+    </article>
   );
 }

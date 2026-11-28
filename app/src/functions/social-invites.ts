@@ -25,10 +25,10 @@ const requestRefusals: Record<RequestRefusal, string> = {
 };
 const memberInviteRefusals: Record<MemberInviteRefusal, string> = {
   'no-tick': 'Invites open once one of your credentials is ticked.',
-  'none-left': 'You have no invites left. Revoke one nobody has used to make another.',
+  'none-left': 'You have no invites left. Withdraw one nobody has used to make another.',
 };
 const revokeRefusals: Record<RevokeRefusal, string> = {
-  'not-found': 'That invite is not yours to revoke.',
+  'not-found': 'That invite is not yours to withdraw.',
   used: 'Someone has used that invite, so it cannot be taken back.',
 };
 const redeemRefusals: Record<RedeemRefusal, string> = {

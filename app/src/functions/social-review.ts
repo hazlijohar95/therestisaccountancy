@@ -45,7 +45,7 @@ const teamInviteRefusals: Record<TeamInviteRefusal, string> = {
 };
 
 const revokeRefusals: Record<RevokeRefusal, string> = {
-  'not-found': 'That invite is not yours to revoke.',
+  'not-found': 'That invite is not yours to withdraw.',
   used: 'Someone has used that invite, so it cannot be taken back.',
 };
 
