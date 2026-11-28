@@ -38,7 +38,7 @@ export const changePassword = createServerFn({ method: 'POST' })
     }),
   );
 
-const prefsInput = z.object({ replies: z.boolean(), digest: z.boolean() });
+const prefsInput = z.object({ replies: z.boolean(), digest: z.boolean(), cpe: z.boolean() });
 
 export const setEmailPrefs = createServerFn({ method: 'POST' })
   .validator((input: z.input<typeof prefsInput>) => input)

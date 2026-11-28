@@ -1,6 +1,6 @@
-import type { Catalogue, Graded, HeardReport, LegacyImport, ReviewAnswer, Session, Sitting, StudioCourse, StudioIndex, UploadStart, Verified } from "./api.ts";
-import type { AppState, Certificate, CourseProgress, LoggedEntry, MemberProfile } from "./progress.ts";
-import type { Audio, CourseScript, Timing } from "./types.ts";
+import type { Catalogue, Emailed, ReminderRun, Graded, HeardReport, LegacyImport, Ratings, ReviewAnswer, Session, Sitting, StudioCourse, StudioIndex, UploadStart, Verified } from "./api.ts";
+import type { AppState, Certificate, CourseProgress, LoggedEntry, MemberProfile, Settings } from "./progress.ts";
+import type { Audio, CourseScript, Presenter, Timing } from "./types.ts";
 
 /**
  * Every route of the CPE Worker, keyed "METHOD /path", with what the app sends and what comes back. The Worker's
@@ -23,9 +23,18 @@ export interface Routes {
   "POST /api/import": { body: LegacyImport; reply: AppState };
   "GET /api/certificates/:id": { reply: Certificate };
   "GET /api/verify/:id": { reply: Verified };
+  "PUT /api/settings": { body: { settings: Settings }; reply: AppState };
+  "PUT /api/saved/:courseId": { reply: AppState };
+  "DELETE /api/saved/:courseId": { reply: AppState };
+  "POST /api/certificates/:id/email": { reply: Emailed };
+  "POST /api/report/email": { body: { year: number }; reply: Emailed };
+  "GET /api/ratings/:courseId": { reply: Ratings };
+  "PUT /api/ratings/:courseId": { body: { stars: number; comment: string }; reply: Ratings };
 
   /* The Studio, for club admins only. */
   "GET /api/studio": { reply: StudioIndex };
+  "PUT /api/studio/presenters/:slug": { body: { presenter: Presenter; create: boolean }; reply: StudioIndex };
+  "POST /api/studio/reminders": { reply: ReminderRun };
   "POST /api/studio/courses": { body: { script: CourseScript }; reply: StudioCourse };
   "GET /api/studio/courses/:id": { reply: StudioCourse };
   "POST /api/studio/courses/:id/draft": { reply: StudioCourse };

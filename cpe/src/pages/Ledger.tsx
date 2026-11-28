@@ -1,6 +1,7 @@
 import { Button } from "@base-ui/react/button";
 import { Meter } from "@base-ui/react/meter";
 import { useState } from "react";
+import { api } from "../api.ts";
 import { Close, Download } from "../components/Icons.tsx";
 import { Ring } from "../components/Ring.tsx";
 import { formatDay, mytDate, yearOf } from "../domain/calendar.ts";
@@ -14,6 +15,7 @@ import { Declare } from "./ledger/Declare.tsx";
 import { LogDialog } from "./ledger/LogDialog.tsx";
 import { PortalTick, saving } from "./ledger/parts.tsx";
 import { ProfileDialog, profileSummary } from "./ledger/ProfileDialog.tsx";
+import { SettingsDialog } from "./ledger/SettingsDialog.tsx";
 
 export function Ledger() {
   const state = useAppState();
@@ -30,6 +32,19 @@ export function Ledger() {
   const required = standing.status === "required" ? standing : null;
   const undeclared = inYear.filter((l) => required?.undeclared.includes(l.id));
   const setDeclared = (id: string, declared: boolean) => void saving(actions.setDeclared(id, declared));
+  const [emailing, setEmailing] = useState(false);
+
+  const emailReport = async () => {
+    setEmailing(true);
+    try {
+      const sent = await api("POST /api/report/email", { body: { year } });
+      toast.add(sent.sent ? { title: `${year} report emailed`, description: `Sent to ${sent.to.join(" and ")}.` } : { title: "Not sent", description: "The email did not go. Try again in a moment." });
+    } catch (e) {
+      toast.add({ title: "Not sent", description: e instanceof Error ? e.message : "Try again." });
+    } finally {
+      setEmailing(false);
+    }
+  };
 
   const exportCsv = () => {
     const url = URL.createObjectURL(new Blob([toCsv(lines)], { type: "text/csv" }));
@@ -43,7 +58,7 @@ export function Ledger() {
   const remove = async (line: LedgerLine) => {
     const entry = state.logged.find((e) => e.id === line.id);
     const declared = state.declared.includes(line.id);
-    await saving(actions.unlog(line.id));
+    if (!(await saving(actions.unlog(line.id)))) return;
     if (!entry || entry.source !== "self-reported") return;
     const { id: _id, source: _source, ...again } = entry;
     const id = toast.add({
@@ -117,7 +132,18 @@ export function Ledger() {
           ))}
         <div className="standing__foot">
           <span className="muted">{profileSummary(state.profile)}</span>
-          <ProfileDialog value={state.profile} />
+          <span className="row">
+            <ProfileDialog value={state.profile} />
+            <SettingsDialog value={state.settings} />
+          </span>
+        </div>
+        <div className="standing__actions">
+          <Button className="pill pill--ghost" onClick={() => void emailReport()} disabled={emailing} data-test="email-report">
+            Email my {year} report
+          </Button>
+          <Link href={`/ledger/${year}/pack`} className="pill pill--ghost" data-test="audit-pack">
+            {year} audit pack
+          </Link>
         </div>
       </section>
 
@@ -155,7 +181,7 @@ export function Ledger() {
           </div>
         )}
       </section>
-      <div className="fineprint">Progress is saved to your club account. Sample course credits are not accredited.</div>
+      <div className="fineprint">Progress is saved to your club account. Sample course credits do not count towards MIA CPE.</div>
     </div>
   );
 }

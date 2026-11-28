@@ -49,7 +49,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Is the credit accredited?",
-    a: "Not yet. This is a preview with sample courses read by synthetic voices, and the hours are not accredited. Your progress is saved to your club account.",
+    a: "Each course is built as structured online learning under the By-Laws, Appendix V 1(i): review questions you must answer, an assessed pass, and a certificate anyone can check. MIA has not reviewed our courses, and you declare your CPE to MIA yourself. The sample courses here use synthetic voices and do not count.",
   },
 ];
 
@@ -241,7 +241,7 @@ export function Landing() {
             <Link href="/ledger">My CPE</Link>
             <a href="https://therestisaccountancy.com">therestisaccountancy.com</a>
           </nav>
-          <p className="l-foot__fine">Preview · sample courses use synthetic voices · credits are not accredited</p>
+          <p className="l-foot__fine">Preview · sample courses use synthetic voices and do not count for CPE</p>
         </div>
       </footer>
     </div>

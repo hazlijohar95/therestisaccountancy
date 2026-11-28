@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { renderLetter } from '../emails/render.tsx';
 import { calendarFile, sessionEvent } from './calendar.ts';
-import { newsletterConfirmLetter, onboardingLetter, type Letter } from './letters.ts';
+import { cpeLetter, newsletterConfirmLetter, onboardingLetter, type Letter } from './letters.ts';
 
 const letter = (lines: Parameters<typeof renderLetter>[0]['lines'], unsubscribe?: Letter['unsubscribe']) => ({ to: 'aina@firm.com.my', subject: 'Hello', lines, ...(unsubscribe && { unsubscribe }) });
 
@@ -59,4 +59,28 @@ test('a getting-started email comes from the host, names the real sessions, asks
     assert.ok(!html.includes('choose which you get'), `step ${step} does not offer settings that cannot stop it`);
   }
   assert.ok((await renderLetter(onboardingLetter(to, 1, news))).text.includes('Clinics: An open floor.'), 'the second explains the kinds of session');
+});
+
+test('a CPE letter gets the club greeting, a copy for the cc the member chose, and the one-click stop only on the CPE list', async () => {
+  const to = { email: 'aina@firm.com.my', name: 'Aina Rahman', key: 'k1' };
+  const settingsUrl = 'https://therestisaccountancy.com/members/account#email';
+  const asked = cpeLetter(to, { subject: 'Your CPE certificate: Five threats', cc: 'admin@firm.com.my', lines: ['Here it is.', { href: 'https://cpe.therestisaccountancy.com/certificate/T1', label: 'Open the certificate' }], attachments: [{ filename: 'cpe-2026.csv', type: 'text/csv', content: 'a,b' }] }, settingsUrl);
+  assert.equal(asked.to, 'aina@firm.com.my');
+  assert.equal(asked.cc, 'admin@firm.com.my');
+  assert.equal(asked.unsubscribe, undefined, 'the member asked for it just now');
+  assert.equal(asked.attachments?.[0]?.filename, 'cpe-2026.csv');
+  const { html, text } = await renderLetter(asked);
+  assert.deepEqual(asked.lines.slice(0, 2), ['Hi Aina,', 'Here it is.'], 'the club greets the member by first name');
+  assert.ok(text.includes('Open the certificate https://cpe.therestisaccountancy.com/certificate/T1'));
+  assert.ok(html.includes('Open the certificate<'));
+  assert.ok(!html.includes('Stop these emails'));
+
+  assert.equal(cpeLetter(to, { subject: 'x', cc: 'Aina@Firm.com.my', lines: [] }, settingsUrl).cc, undefined, 'no copy to the member’s own address');
+
+  const reminder = cpeLetter(to, { subject: '4 hours of CPE left\nfor 2026', cc: 'admin@firm.com.my', lines: ['Short.'], list: 'cpe' }, settingsUrl);
+  assert.equal(reminder.subject, '4 hours of CPE left for 2026');
+  assert.equal(reminder.cc, undefined, 'a reminder carries the member’s own stop link, so it is never copied');
+  assert.equal(reminder.unsubscribe?.list, 'cpe');
+  assert.equal(reminder.unsubscribe?.url, 'https://therestisaccountancy.com/unsubscribe?k=k1&list=cpe');
+  assert.ok((await renderLetter(reminder)).html.includes('choose which you get'), 'the account page turns CPE reminders on and off');
 });

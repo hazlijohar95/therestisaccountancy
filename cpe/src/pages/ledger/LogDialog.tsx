@@ -11,7 +11,6 @@ import { span } from "../../domain/ledger.ts";
 import { activities, type Activity, type Kind } from "../../domain/mia.ts";
 import { activityList, activityNames, isActivity, itemOf } from "../../domain/subjects.ts";
 import { useActions, useAppState } from "../../state.tsx";
-import { toasts as toast } from "../../toasts.ts";
 import { saving, Sheet, Stepper } from "./parts.tsx";
 
 const GROUPS: readonly { kind: Kind; label: string }[] = [
@@ -75,7 +74,7 @@ export function LogDialog() {
   const parts = minutesOf(ethics) + (auditor ? minutesOf(standards) : 0);
   const partsError = parts > minutes ? "These cannot add up to more than the hours above." : null;
 
-  const submit = () => {
+  const submit = async () => {
     const day = parseMytDate(date);
     if (!title.trim() || !organiser.trim() || !day || day > today || minutes < 1 || partsError) return;
     const entry = {
@@ -89,7 +88,7 @@ export function LogDialog() {
         ...(auditor && minutesOf(standards) > 0 ? { "auditing-standards": minutesOf(standards) } : {}),
       },
     };
-    void saving(actions.log(entry)).then(() => toast.add({ title: `${span(minutes)} logged`, description: entry.title }));
+    if (!(await saving(actions.log(entry), { title: `${span(minutes)} logged`, description: entry.title }))) return;
     setTitle("");
     setOrganiser("");
     setEthics(null);

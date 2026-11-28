@@ -1,14 +1,11 @@
-import { Progress } from "@base-ui/react/progress";
-import { Cover, ShowCover } from "../components/Cover.tsx";
-import { Check } from "../components/Icons.tsx";
-import { PlayButton } from "../components/PlayButton.tsx";
+import { CourseTile } from "../components/CourseTile.tsx";
+import { ShowCover } from "../components/Cover.tsx";
 import { Ring } from "../components/Ring.tsx";
-import { statusLabel } from "../components/Shell.tsx";
-import { fields, formatHours, formatTime } from "../domain/courses.ts";
+import { fields, formatHours } from "../domain/courses.ts";
 import { mytDate, yearOf } from "../domain/calendar.ts";
 import { hours, standingOf, structuredOf } from "../domain/ledger.ts";
-import { coverage, phaseOf, progressOf } from "../domain/progress.ts";
-import { Link, Stretch } from "../router.tsx";
+import { shelves } from "../domain/shelves.ts";
+import { Link } from "../router.tsx";
 import { useAppState, useCatalogue } from "../state.tsx";
 
 function greeting(d: Date): string {
@@ -38,33 +35,16 @@ export function Home() {
         </Link>
       </header>
 
-      <section className="tiles" aria-label="Courses">
-        {courses.map((c) => {
-          const phase = phaseOf(state, c);
-          const heard = coverage(progressOf(state, c), c);
-          return (
-            <div key={c.id} className="tile">
-              <Stretch href={`/course/${c.id}`} label={c.title} test={`tile-${c.id}`} />
-              <Cover course={c} size="sm" />
-              <span className="tile__text">
-                <span className="tile__title">{c.title}</span>
-                <span className={`tile__meta${phase.kind === "certified" ? " is-earned" : ""}`}>
-                  {phase.kind === "certified" && <Check width={14} height={14} />}
-                  {phase.kind === "new" ? `${formatHours(c.credits)} CPE · ${formatTime(c.duration)}` : statusLabel(phase)}
-                </span>
-              </span>
-              {heard > 0 && phase.kind !== "certified" && (
-                <Progress.Root value={Math.round(heard * 100)} aria-label={`${c.title} heard`} className="tile__progress">
-                  <Progress.Track className="tile__bar">
-                    <Progress.Indicator className="tile__fill" />
-                  </Progress.Track>
-                </Progress.Root>
-              )}
-              <PlayButton course={c} size="sm" />
-            </div>
-          );
-        })}
-      </section>
+      {shelves(courses, state).map((shelf) => (
+        <section key={shelf.id} className="shelf" aria-labelledby={`shelf-${shelf.id}`} data-test={`shelf-${shelf.id}`}>
+          <h2 className="shelf__title" id={`shelf-${shelf.id}`}>{shelf.title}</h2>
+          <div className="tiles">
+            {shelf.courses.map((c) => (
+              <CourseTile key={c.id} course={c} />
+            ))}
+          </div>
+        </section>
+      ))}
 
       <section className="shelf">
         <h2 className="shelf__title">Shows</h2>

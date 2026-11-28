@@ -1,4 +1,4 @@
-import type { Chapter, CourseScript, Course, Field, Show, Timing } from "./types.ts";
+import type { Chapter, CourseScript, Course, Field, Presenter, Rating, Show, Timing } from "./types.ts";
 
 export { PASS_MARK } from "./rules.ts";
 
@@ -7,6 +7,15 @@ export const fields: readonly Field[] = ["Ethics", "Accounting", "Auditing", "Ta
 export function formatTime(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** The presenters a script names, in its billing order. A slug the catalogue does not hold is left out. */
+export const resolvePresenters = (slugs: readonly string[], all: readonly Presenter[]): Presenter[] => slugs.flatMap((slug) => all.find((p) => p.slug === slug) ?? []);
+
+/** "18 Nov 2026" from a stored 2026-11-18, read as that calendar day wherever the reader is. */
+export function formatDate(day: string): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString("en-MY", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
 export function formatHours(h: number): string {
@@ -23,6 +32,8 @@ export function playable(
   show: Show,
   audio: { url: string; duration: number; peaks: readonly number[] },
   timing: Timing,
+  /** What the catalogue resolves for the script: its presenters, in billing order, and the course's rating so far. */
+  context: { presenters: readonly Presenter[]; rating: Rating | null },
   optionOrder: (checkpoint: number) => readonly number[] = (i) => script.checkpoints[i]!.options.map((_, n) => n),
 ): Course {
   if (timing.segments.length !== script.segments.length) throw new Error(`Timings for "${script.id}" do not match its transcript.`);
@@ -39,6 +50,9 @@ export function playable(
     credits: script.credits,
     motif: script.motif,
     published: script.published,
+    presenters: context.presenters,
+    prerequisites: script.prerequisites,
+    rating: context.rating,
     objectives: script.objectives,
     glossary: script.glossary,
     audio: audio.url,

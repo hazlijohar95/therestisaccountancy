@@ -7,7 +7,7 @@ import { identify, IDENTITY_TTL_MS, isIdentity, type ClubIdentity } from "./iden
 /** A club binding that answers with this identity, and remembers the cookie it was handed. */
 const club = (who: ClubIdentity | null) => {
   const seen: (string | null)[] = [];
-  return { seen, env: { CLUB: { member: async (cookie: string | null) => (seen.push(cookie), who) } } };
+  return { seen, env: { CLUB: { member: async (cookie: string | null) => (seen.push(cookie), who), mail: async () => "sent" as const } } };
 };
 /** A request from its own browser: identities are cached per cookie, so each case signs in with a fresh one. */
 const browser = (cookie = `session=${crypto.randomUUID()}`) => new Request("https://cpe.example/api/x", { headers: { cookie } });

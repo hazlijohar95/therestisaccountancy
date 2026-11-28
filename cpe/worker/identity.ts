@@ -4,9 +4,9 @@
  * compile against is src/server/cpe-contract.ts.
  */
 
-import { isIdentity, type ClubBinding, type ClubIdentity } from "../../src/server/cpe-contract.ts";
+import { isIdentity, type ClubBinding, type ClubIdentity, type CpeLetter, type CpeLine, type MailResult } from "../../src/server/cpe-contract.ts";
 
-export { isIdentity, type ClubBinding, type ClubIdentity };
+export { isIdentity, type ClubBinding, type ClubIdentity, type CpeLetter, type CpeLine, type MailResult };
 
 export interface CpeEnv {
   ASSETS: Fetcher;
@@ -15,6 +15,8 @@ export interface CpeEnv {
   AUDIO: R2Bucket;
   /** The club's address, for sign-in and payment links. */
   CLUB_URL: string;
+  /** CPE's own public address. Emailed links are built on it, never on a request's Host header. */
+  CPE_URL: string;
   /** Optional. With it, the Studio can time a transcript against its audio with ElevenLabs forced alignment. */
   ELEVENLABS_API_KEY?: string;
 }

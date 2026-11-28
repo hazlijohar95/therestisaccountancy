@@ -1,7 +1,12 @@
 import { useEffect, useRef } from "react";
+import { CourseFacts } from "../components/CourseFacts.tsx";
 import { Cover } from "../components/Cover.tsx";
 import { Arrow, Check, Lock } from "../components/Icons.tsx";
 import { PlayButton } from "../components/PlayButton.tsx";
+import { Reviews } from "../components/Reviews.tsx";
+import { SaveButton } from "../components/SaveButton.tsx";
+import { ShareButton } from "../components/ShareButton.tsx";
+import { RatingBadge } from "../components/Stars.tsx";
 import { Button } from "@base-ui/react/button";
 import { Progress } from "@base-ui/react/progress";
 import { Scrubber } from "../components/Scrubber.tsx";
@@ -81,6 +86,11 @@ export function CourseView({ course, preview = false }: { course: Course; previe
           <p className="hero-head__meta">
             <Link href={`/show/${course.show.id}`}>{course.show.title}</Link> · {formatTime(course.duration)} · {formatHours(course.credits)} CPE
           </p>
+          {course.rating && (
+            <p className="hero-head__meta">
+              <RatingBadge rating={course.rating} />
+            </p>
+          )}
         </div>
       </header>
 
@@ -104,6 +114,12 @@ export function CourseView({ course, preview = false }: { course: Course; previe
                 ? "Hear it all, answer as you go, then pass the assessment."
                 : `Resume at ${formatTime(p.position)}`}
           </span>
+        )}
+        {!preview && (
+          <>
+            <SaveButton course={course} label />
+            <ShareButton course={course} />
+          </>
         )}
       </div>
 
@@ -158,14 +174,10 @@ export function CourseView({ course, preview = false }: { course: Course; previe
               </div>
             ))}
           </dl>
-          <dl className="specs">
-            <div><dt>Delivery</dt><dd>Self-study, audio</dd></div>
-            <div><dt>Prerequisites</dt><dd>None</dd></div>
-            <div><dt>To pass</dt><dd>{course.quizLength} questions, 70%</dd></div>
-          </dl>
-          <p className="sample">Sample course · synthetic voice · credit not accredited</p>
+          <CourseFacts course={course} />
         </aside>
       </div>
+      {!preview && <Reviews course={course} />}
     </div>
   );
 }

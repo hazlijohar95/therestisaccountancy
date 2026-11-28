@@ -5,6 +5,7 @@ import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Arrow, Check, Close } from "../components/Icons.tsx";
+import { RateCourse } from "../components/Reviews.tsx";
 import type { Graded } from "../domain/api.ts";
 import { formatHours, PASS_MARK } from "../domain/courses.ts";
 import { phaseOf } from "../domain/progress.ts";
@@ -240,6 +241,7 @@ function AssessmentView({ course }: { course: Course }) {
           </>
         )}
       </div>
+      {passed && <RateCourse course={course} />}
       <h2 className="label">Your answers</h2>
       <ol className="review">
         {graded.review.map((it, i) => {

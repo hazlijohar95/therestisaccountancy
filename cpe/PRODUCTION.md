@@ -11,7 +11,9 @@ Nothing on this branch has been deployed, and no Cloudflare resources have been 
 | Club identity | Club Worker `better-accountant`, named entrypoint `CpeIdentity` | `member(cookie)` resolves the session exactly as `src/middleware.ts` does: session `signedIn`, then `club.sessionMember`, then `billing.access` and `paidAccess`. It runs the internal route `/internal/cpe-identity` in-process. The public fetch handler returns 404 for that path, and the route also requires a per-isolate random token, so it is reachable only through the binding. |
 | CPE API and app | CPE Worker `therestisaccountancy-cpe` | `/api/*` runs in the Worker first. Everything else is static assets with SPA fallback. |
 | Catalogue | Durable Object `CatalogueStore`, one instance named `catalogue` | Shows, courses, every version of every course (draft or published), and the public certificate register. |
-| Learner records | Durable Object `LearnerStore`, one instance per member, named `member:<club member id>` | Heard ranges, review answers, assessment sittings and attempts, certificates and their minutes per subject, logged entries, the MIA profile, which entries are ticked as entered in the MIA portal, and the name printed on certificates. |
+| Learner records | Durable Object `LearnerStore`, one instance per member, named `member:<club member id>` | Heard ranges, review answers, assessment sittings and attempts, certificates and their minutes per subject, logged entries, the MIA profile, which entries are ticked as entered in the MIA portal, the name and firm printed on certificates, the copy address for emailed certificates and reports, saved courses, the days a deadline reminder went out, and when the member last asked for an email. |
+| Roster | `learners` table in `CatalogueStore` | Each paid member who opened CPE, upserted on `GET /api/session`. The deadline reminders walk it. |
+| Email | Club Worker, `CpeIdentity.mail(memberId, letter)` | CPE writes the letter. The club looks the member up by id, sends to their own address with its `send()` and template, adds the greeting, and puts a real cc on certificate and report emails. A letter on the `cpe` list goes only if the member has not stopped that list, and carries the club's one-click stop. |
 | Studio audio | R2 bucket `therestisaccountancy-cpe-audio` | Keys `courses/<course>/<random>.<ext>`. Served only to paid members, at `/api/audio/<key>`, with byte ranges. |
 | Sample audio | Static assets `public/audio/*.m4a` | The four seeded courses point at these files, so the public landing page can still play them. |
 
@@ -45,6 +47,7 @@ CPE (`cpe/cloudflare.config.ts`):
 | `CLUB` | service binding | Worker `better-accountant`, `exportName: "CpeIdentity"` |
 | `AUDIO` | R2 | `therestisaccountancy-cpe-audio` |
 | `CLUB_URL` | text | `https://therestisaccountancy.com`, used for sign-in and payment links |
+| `CPE_URL` | text | `https://cpe.therestisaccountancy.com`. Emailed links are built on it, never on a request's Host header. `CPE_URL` in the environment overrides it for a local dev server. |
 | `ELEVENLABS_API_KEY` | secret, optional | see above |
 | `CatalogueStore`, `LearnerStore` | Durable Object exports | SQLite |
 
@@ -52,9 +55,11 @@ CPE (`cpe/cloudflare.config.ts`):
 
 Club (`site/cloudflare.config.ts`): one new export, `CpeIdentity: exports.worker()`.
 
+Cron triggers (`cpe/cloudflare.config.ts`): `0 1 1 10 *`, `0 1 1 12 *` and `0 1 15 12 *`, which is 09:00 in Malaysia on 1 October, 1 December and 15 December. The `scheduled` handler walks the roster and sends each member who is short on the year, or has entries not ticked as declared, one reminder on the `cpe` list. Each member's day is claimed before the send and handed back if the club reports a failure, so running the handler again the same day retries only the failures. Each cron fires once: a rerun after failures is by hand.
+
 ## Deploy order
 
-1. **Deploy the club first.** CPE's binding points at the `CpeIdentity` entrypoint, which must already exist. The club deploy also brings the `safeNext` change that lets sign-in return to `https://cpe.therestisaccountancy.com/...`, and the sign-in page fix that labels that case "Sign in to the club".
+1. **Deploy the club first.** CPE's binding points at the `CpeIdentity` entrypoint, which must already exist, and CPE's email routes and reminders call its `mail` method. The club deploy also runs the migration that adds the `cpe` list (`members.email_cpe`, on by default). The club deploy also brings the `safeNext` change that lets sign-in return to `https://cpe.therestisaccountancy.com/...`, and the sign-in page fix that labels that case "Sign in to the club".
 2. Create the R2 bucket.
 3. Deploy CPE: `pnpm run deploy` in `cpe/`. This runs `cf workers types`, `tsc -b`, `cf build`, the bundle check and `cf deploy`.
 4. Optionally, set `ELEVENLABS_API_KEY`.
@@ -119,12 +124,12 @@ Not verified:
 - **ElevenLabs alignment.** No key was available. The request and response shape follow the API reference: `POST https://api.elevenlabs.io/v1/forced-alignment` as multipart with `file` and `text`, the `xi-api-key` header, and `words[]` with `text`, `start` and `end` in seconds. The mapping from words to segment starts has unit tests.
 - **Large uploads.** The upload went in one part. Uploads of more than 8 MiB use more parts, which have not been run.
 - **Lock-screen buttons on a real phone,** and playback of R2 audio on iOS.
-- **Email delivery of certificates.** Not built. The club sends mail through its own `send_email` binding. Sending from CPE would need either a new club RPC method or a second `send_email` binding on the club's sender address, and that is a decision about the club's mail.
+- **A real email send.** Certificates, reports and reminders go through `CpeIdentity.mail` and the club's `send()`. The letters, the club's recipient lookup, the `cpe` list and the reminder run have tests. No message has been sent through the `send_email` binding from CPE, so the cc and the CSV attachment are unverified in a real inbox.
+- **The cron triggers firing.** The schedule and the handler are in place. No scheduled run has happened.
 
 ## Open decisions
 
 - **Which professional body's CPE rules the credit must meet.** The 95% / 70% / unlimited-retake rules are the prototype's own. The "not accredited" disclosure stays on certificates, the verify page and the landing page until this is decided.
 - **Audio source:** recorded hosts or generated voices. The Studio accepts any uploaded audio either way.
 - **Public content.** The catalogue (titles, transcripts, timings) is public so the landing page can show samples. Studio audio is paid-only; sample audio stays public.
-- **Certificate email.** See above.
 - **"Reset everything".** The prototype's ledger had a "Reset everything" button. It is gone, because issued certificates are records on the public register.

@@ -62,3 +62,35 @@ test("a transcript segment may name its subject, and only a known one", () => {
   assert.deepEqual(read(""), { speaker: "Host", text: "Hello" }, "blank is the course's default");
   assert.throws(() => read("golf"), check.Invalid);
 });
+
+test("a script saved before presenters and prerequisites existed reads with none, and a new one must name each presenter once", () => {
+  const course = { id: "c", showId: "s", title: "T", dek: "D", field: "Ethics", level: "Basic", credits: 1, motif: "grid", published: "2026-11-01", objectives: [], glossary: [], segments: [], checkpoints: [], quiz: [] };
+  const read = (over: Record<string, unknown>) => check.script({ ...course, ...over });
+  assert.deepEqual([read({}).presenters, read({}).prerequisites], [[], []]);
+  assert.deepEqual(read({ presenters: ["a-b", "c"], prerequisites: ["Bookkeeping"] }).presenters, ["a-b", "c"]);
+  assert.throws(() => read({ presenters: ["a", "a"] }), check.Invalid);
+  assert.throws(() => read({ presenters: ["Not A Slug"] }), check.Invalid);
+  assert.throws(() => read({ prerequisites: [""] }), check.Invalid);
+});
+
+test("a presenter has a slug and a name, and may have no credentials or bio yet", () => {
+  assert.deepEqual(check.presenter({ slug: "lim-sook-yee", name: " Lim Sook Yee ", credentials: "", bio: "" }), { slug: "lim-sook-yee", name: "Lim Sook Yee", credentials: "", bio: "" });
+  assert.throws(() => check.presenter({ slug: "x", name: " " }), check.Invalid);
+  assert.throws(() => check.presenter({ slug: "Bad Slug", name: "X" }), check.Invalid);
+});
+
+test("settings take a firm of up to 120 characters and one copy address, and a blank one is none", () => {
+  assert.deepEqual(check.settings({ company: "  Lim & Co  ", cc: " cpe@limco.com.my " }), { company: "Lim & Co", cc: "cpe@limco.com.my" });
+  assert.deepEqual(check.settings({ company: "   ", cc: "" }), { company: null, cc: null });
+  assert.deepEqual(check.settings({}), { company: null, cc: null });
+  assert.equal(check.settings({ company: "x".repeat(120) }).company?.length, 120);
+  assert.throws(() => check.settings({ company: "x".repeat(121) }), check.Invalid);
+  assert.throws(() => check.settings({ company: 7 }), check.Invalid);
+});
+
+test("a copy address is one address, never a list or anything that reaches a mail header", () => {
+  for (const cc of ["a@b.co", "first.last+cpe@firm.com.my"]) assert.equal(check.email(cc, "cc"), cc);
+  for (const cc of ["a@b", "a@@b.co", "a@b.co, c@d.co", "a@b.co;c@d.co", "a@b.co\r\nBcc: c@d.co", "a b@c.co", "Aina <a@b.co>", "@b.co", "a@.co", "a@b.co."]) {
+    assert.throws(() => check.email(cc, "cc"), check.Invalid, cc);
+  }
+});

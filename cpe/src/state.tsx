@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "./api.ts";
-import type { Graded, HeardReport, LegacyImport, ReviewAnswer, Session, Sitting } from "./domain/api.ts";
-import { emptyState, type AppState, type CourseProgress, type LoggedEntry, type MemberProfile } from "./domain/progress.ts";
-import type { Course, Show } from "./domain/types.ts";
+import type { Graded, HeardReport, LegacyImport, Ratings, ReviewAnswer, Session, Sitting } from "./domain/api.ts";
+import { emptyState, type AppState, type CourseProgress, type LoggedEntry, type MemberProfile, type Settings } from "./domain/progress.ts";
+import type { Course, Presenter, Show } from "./domain/types.ts";
 
 /** Where the prototype kept everything, in this browser. Read once after sign-in, brought into the account, then removed. */
 const LEGACY_KEY = "tria-cpe:v1";
@@ -11,7 +11,7 @@ type Loading = { status: "loading" } | { status: "error"; message: string };
 
 interface Store {
   session: Session | Loading;
-  catalogue: { shows: readonly Show[]; courses: readonly Course[] } | null;
+  catalogue: { shows: readonly Show[]; presenters: readonly Presenter[]; courses: readonly Course[] } | null;
   state: AppState;
 }
 
@@ -28,6 +28,11 @@ export interface Actions {
   unlog: (id: string) => Promise<void>;
   /** Ticks or unticks an entry as entered in the MIA portal. */
   setDeclared: (id: string, declared: boolean) => Promise<void>;
+  /** Saves the course for later, or takes it off the saved list if it is on it. */
+  toggleSaved: (courseId: string) => Promise<void>;
+  /** Rates a course the member holds the certificate for, and updates the rating the catalogue shows. */
+  rate: (courseId: string, stars: number, comment: string) => Promise<Ratings>;
+  setSettings: (settings: Settings) => Promise<void>;
 }
 
 const StoreContext = createContext<Store>({ session: { status: "loading" }, catalogue: null, state: emptyState });
@@ -67,6 +72,9 @@ function readLegacy(courses: readonly Course[]): LegacyImport | null {
 export function StateProvider({ children }: { children: ReactNode }) {
   const [store, setStore] = useState<Store>(() => ({ session: { status: "loading" }, catalogue: null, state: emptyState }));
   const setState = useCallback((state: AppState) => setStore((s) => ({ ...s, state })), []);
+  const latest = useRef(store.state);
+  latest.current = store.state;
+  const toggling = useRef(new Set<string>());
   const setProgress = useCallback(
     (courseId: string, p: CourseProgress) => setStore((s) => ({ ...s, state: { ...s.state, progress: { ...s.state.progress, [courseId]: p } } })),
     [],
@@ -119,6 +127,23 @@ export function StateProvider({ children }: { children: ReactNode }) {
       log: async (entry, declared) => setState(await api("POST /api/logged", { body: declared ? { ...entry, declared } : entry })),
       unlog: async (id) => setState(await api("DELETE /api/logged/:id", { params: { id } })),
       setDeclared: async (id, declared) => setState(await api("PUT /api/declared/:id", { params: { id }, body: { declared } })),
+      toggleSaved: async (courseId) => {
+        // A second tap while the first is out would read the old list and undo it.
+        if (toggling.current.has(courseId)) return;
+        toggling.current.add(courseId);
+        try {
+          const saved = latest.current.saved.includes(courseId);
+          setState(await api(saved ? "DELETE /api/saved/:courseId" : "PUT /api/saved/:courseId", { params: { courseId } }));
+        } finally {
+          toggling.current.delete(courseId);
+        }
+      },
+      rate: async (courseId, stars, comment) => {
+        const ratings = await api("PUT /api/ratings/:courseId", { params: { courseId }, body: { stars, comment } });
+        setStore((s) => (s.catalogue ? { ...s, catalogue: { ...s.catalogue, courses: s.catalogue.courses.map((c) => (c.id === courseId ? { ...c, rating: ratings.rating } : c)) } } : s));
+        return ratings;
+      },
+      setSettings: async (settings) => setState(await api("PUT /api/settings", { body: { settings } })),
     }),
     [setProgress, setState],
   );
@@ -135,13 +160,20 @@ export const useAppState = () => useContext(StoreContext).state;
 
 const noCourses: readonly Course[] = [];
 const noShows: readonly Show[] = [];
+const noPresenters: readonly Presenter[] = [];
 
 /** The published courses this listener sees: each on the version they are part-way through, or the newest. */
 export function useCatalogue() {
   const catalogue = useContext(StoreContext).catalogue;
   const courses = catalogue?.courses ?? noCourses;
   return useMemo(
-    () => ({ loaded: catalogue !== null, shows: catalogue?.shows ?? noShows, courses, courseById: (id: string) => courses.find((c) => c.id === id) }),
+    () => ({
+      loaded: catalogue !== null,
+      shows: catalogue?.shows ?? noShows,
+      presenters: catalogue?.presenters ?? noPresenters,
+      courses,
+      courseById: (id: string) => courses.find((c) => c.id === id),
+    }),
     [catalogue, courses],
   );
 }

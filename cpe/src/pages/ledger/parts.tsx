@@ -5,11 +5,17 @@ import type { ReactNode } from "react";
 import { Check, Close } from "../../components/Icons.tsx";
 import { toasts as toast } from "../../toasts.ts";
 
-/** Runs a ledger change on the server and says so if it fails. */
-export const saving = (work: Promise<void>) =>
-  work.catch((e: unknown) => {
+/** Runs a ledger change on the server and says how it went: `done` on success, the reason on failure. True when it saved. */
+export async function saving(work: Promise<void>, done?: { title: string; description?: string }): Promise<boolean> {
+  try {
+    await work;
+  } catch (e: unknown) {
     toast.add({ title: "Not saved", description: e instanceof Error ? e.message : "Try again." });
-  });
+    return false;
+  }
+  if (done) toast.add(done);
+  return true;
+}
 
 /** A Base UI dialog shell shared by the ledger forms. */
 export function Sheet({ trigger, title, open, onOpenChange, children }: { trigger: ReactNode; title: string; open: boolean; onOpenChange: (o: boolean) => void; children: ReactNode }) {

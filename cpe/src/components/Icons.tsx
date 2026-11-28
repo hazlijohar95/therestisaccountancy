@@ -87,3 +87,18 @@ export const Copy = (p: SVGProps<SVGSVGElement>) => (
     <path d="M15.5 8.5v-4h-11v11h4" />
   </svg>
 );
+export const Bookmark = ({ filled = false, ...p }: SVGProps<SVGSVGElement> & { filled?: boolean }) => (
+  <svg {...base(p)}>
+    <path d="M6 3.5h12V21l-6-4.5L6 21z" strokeLinejoin="round" fill={filled ? "currentColor" : "none"} />
+  </svg>
+);
+export const Share = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5V20.5h14V12.5" strokeLinecap="square" />
+  </svg>
+);
+export const Star = ({ filled = false, ...p }: SVGProps<SVGSVGElement> & { filled?: boolean }) => (
+  <svg {...base(p)}>
+    <path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" strokeLinejoin="round" fill={filled ? "currentColor" : "none"} />
+  </svg>
+);

@@ -44,10 +44,11 @@ export function socialWorld() {
 }
 
 /**
- * Undoes the migration that moved the club's board onto the Floor, for a test that rewinds the schema past it and runs
- * the later migrations again. The board comes back empty, so running that migration again moves nothing.
+ * Undoes the migration that moved the club's board onto the Floor, and the ones after it, for a test that rewinds the
+ * schema past it and runs the later migrations again. The board comes back empty, so running that migration again moves nothing.
  */
 export function unmergeBoard(db: Db): void {
+  db.exec('ALTER TABLE members DROP COLUMN email_cpe;');
   db.exec(`
     DROP TABLE floor_reply_notices;
     CREATE TABLE threads (

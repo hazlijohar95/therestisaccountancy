@@ -1,14 +1,18 @@
-import type { Member } from "../src/domain/api.ts";
-import { mytDate } from "../src/domain/calendar.ts";
-import { playable } from "../src/domain/courses.ts";
+import type { Emailed, Member, ReminderRun } from "../src/domain/api.ts";
+import { mytDate, yearOf } from "../src/domain/calendar.ts";
+import { playable, resolvePresenters } from "../src/domain/courses.ts";
 import type { AppState, CourseProgress } from "../src/domain/progress.ts";
 import type { Range } from "../src/domain/rules.ts";
-import type { Course } from "../src/domain/types.ts";
+import { byline, COMMENT_MAX, mayRate } from "../src/domain/ratings.ts";
+import type { Course, Presenter, Rating } from "../src/domain/types.ts";
 import { serveAudio } from "./audio.ts";
 import type { Published } from "./catalogue.ts";
-import { body, match, paidMember, refuse, Reply, route, type Route } from "./http.ts";
+import { admin, body, match, paidMember, refuse, Reply, route, type Route } from "./http.ts";
 import { studio } from "./studio.ts";
-import { identify, type ClubIdentity, type CpeEnv } from "./identity.ts";
+import { identify, type ClubIdentity, type CpeEnv, type MailResult } from "./identity.ts";
+import { certificateLetter, recipients, reportLetter } from "./letters.ts";
+import { occasionOf } from "../src/domain/reminders.ts";
+import { remindAll } from "./remind.ts";
 import { tagMinutes } from "../src/domain/subjects.ts";
 import type { Assessed, Legacy } from "./learner.ts";
 import { openCatalogue, openLearner } from "./objects.ts";
@@ -36,8 +40,8 @@ const member = (who: ClubIdentity): Member => ({ name: who.name, email: who.emai
 const reviewOrder = (memberId: number, courseId: string, version: number, checkpoint: number, n: number) =>
   seededPermutation(n, `${memberId}:${courseId}:${version}:${checkpoint}`);
 
-const toCourse = (p: Published, memberId: number | null): Course =>
-  playable(p.script, p.version, p.show, p.audio, p.timing, (i) => {
+const toCourse = (p: Published, memberId: number | null, presenters: readonly Presenter[], rating: Rating | null): Course =>
+  playable(p.script, p.version, p.show, p.audio, p.timing, { presenters: resolvePresenters(p.script.presenters, presenters), rating }, (i) => {
     const n = p.script.checkpoints[i]!.options.length;
     return memberId === null ? Array.from({ length: n }, (_, k) => k) : reviewOrder(memberId, p.courseId, p.version, i, n);
   });
@@ -79,6 +83,11 @@ async function registerCertificates(memberId: number): Promise<void> {
   }
 }
 
+async function holdsCertificate(memberId: number, courseId: string): Promise<boolean> {
+  using learner = await openLearner(memberId);
+  return mayRate((await learner.snapshot()).certificates, courseId);
+}
+
 const signInUrl = (env: CpeEnv, request: Request) => {
   const back = new URL(request.headers.get("referer") ?? "/home", request.url);
   return `${env.CLUB_URL}/sign-in?next=${encodeURIComponent(back.origin === new URL(request.url).origin ? back.href : new URL("/home", request.url).href)}`;
@@ -90,6 +99,7 @@ const routes: Route[] = [
     if (!who) return { status: "signed-out", signIn: signInUrl(env, request) };
     if (!who.paid) return { status: "unpaid", member: member(who), pay: `${env.CLUB_URL}/members/pay` };
     await registerCertificates(who.id);
+    await enrol(who.id);
     using learner = await openLearner(who.id);
     let state = stateOut(await learner.snapshot());
     if (!state.learner) {
@@ -111,13 +121,17 @@ const routes: Route[] = [
       pins = await learner.pins();
       certified = new Set((await learner.snapshot()).certificates.map((c) => c.courseId));
     }
+    const presenters = await catalogue.presenters();
+    const ratings = await catalogue.ratingSummaries();
     const courses: Course[] = [];
     for (const p of latest) {
       const pin = pins[p.courseId];
       const pinned = pin !== undefined && pin !== p.version && !certified.has(p.courseId) ? await published.get(p.courseId, pin) : null;
-      courses.push(toCourse(pinned ?? p, memberId));
+      courses.push(toCourse(pinned ?? p, memberId, presenters, ratings[p.courseId] ?? null));
     }
-    return { shows: await catalogue.shows(), courses };
+    // Only presenters a served course names: one added for a draft stays private until the course is out.
+    const named = new Set(courses.flatMap((c) => c.presenters.map((p) => p.slug)));
+    return { shows: await catalogue.shows(), presenters: presenters.filter((p) => named.has(p.slug)), courses };
   }),
   route("POST /api/heard", async (request, env) => {
     const who = await paidMember(request, env);
@@ -236,10 +250,96 @@ const routes: Route[] = [
     using catalogue = await openCatalogue();
     const issued = await catalogue.verify(check.string(id, "id", { max: 60 }).toUpperCase());
     if (!issued) throw refuse(404, "No certificate has that id.");
-    return { id: issued.id, name: issued.name, title: issued.title, field: issued.field, level: issued.level, credits: issued.credits, tags: issued.tags, issuedAt: issued.issuedAt, version: issued.version };
+    return { id: issued.id, courseId: issued.courseId, name: issued.name, title: issued.title, field: issued.field, level: issued.level, credits: issued.credits, tags: issued.tags, issuedAt: issued.issuedAt, version: issued.version };
+  }),
+  route("GET /api/ratings/:courseId", async (request, env, param) => {
+    const courseId = check.slug(param("courseId"), "courseId");
+    const who = await paidMember(request, env);
+    using catalogue = await openCatalogue();
+    if (!(await catalogue.isPublished(courseId))) throw refuse(404, "No such course.");
+    return catalogue.ratingsFor(courseId, who.id, await holdsCertificate(who.id, courseId));
+  }),
+  route("PUT /api/ratings/:courseId", async (request, env, param) => {
+    const courseId = check.slug(param("courseId"), "courseId");
+    const who = await paidMember(request, env);
+    const b = await body(request);
+    const stars = check.integerIn(b.stars, "stars", 1, 5);
+    const comment = check.string(b.comment ?? "", "comment", { max: COMMENT_MAX, empty: true });
+    using catalogue = await openCatalogue();
+    if (!(await catalogue.isPublished(courseId))) throw refuse(404, "No such course.");
+    if (!(await holdsCertificate(who.id, courseId))) throw refuse(403, "Only members who hold this course’s certificate can rate it.");
+    await catalogue.rate(courseId, who.id, byline(who.name), stars, comment);
+    return catalogue.ratingsFor(courseId, who.id, true);
+  }),
+  route("PUT /api/settings", async (request, env) => {
+    const who = await paidMember(request, env);
+    const settings = check.settings((await body(request)).settings);
+    using learner = await openLearner(who.id);
+    await learner.setSettings(settings);
+    return stateOut(await learner.snapshot());
+  }),
+  route("PUT /api/saved/:courseId", async (request, env, param) => {
+    const courseId = check.slug(param("courseId"), "courseId");
+    const who = await paidMember(request, env);
+    using learner = await openLearner(who.id);
+    await learner.save(courseId);
+    return stateOut(await learner.snapshot());
+  }),
+  route("DELETE /api/saved/:courseId", async (request, env, param) => {
+    const courseId = check.slug(param("courseId"), "courseId");
+    const who = await paidMember(request, env);
+    using learner = await openLearner(who.id);
+    await learner.unsave(courseId);
+    return stateOut(await learner.snapshot());
+  }),
+  route("POST /api/certificates/:id/email", async (request, env, param) => {
+    const id = check.string(param("id"), "id", { max: 60 });
+    const who = await paidMember(request, env);
+    using learner = await openLearner(who.id);
+    const cert = await learner.certificate(id);
+    if (!cert) throw refuse(404, "No certificate of yours has that id.");
+    if (!(await learner.claimEmail())) throw refuse(429, "That is a lot of emails today. Try again tomorrow.");
+    const { cc } = await learner.settings();
+    return emailed(await env.CLUB.mail(who.id, certificateLetter(cert, cc, env.CPE_URL)), who.email, cc);
+  }),
+  route("POST /api/report/email", async (request, env) => {
+    const who = await paidMember(request, env);
+    const today = mytDate(new Date());
+    const year = check.integerIn((await body(request)).year, "year", 2000, yearOf(today));
+    using learner = await openLearner(who.id);
+    if (!(await learner.claimEmail())) throw refuse(429, "That is a lot of emails today. Try again tomorrow.");
+    const state = await learner.snapshot();
+    return emailed(await env.CLUB.mail(who.id, reportLetter(state, year, today, env.CPE_URL)), who.email, null);
+  }),
+  route("POST /api/studio/reminders", async (request, env) => {
+    await admin(request, env);
+    return sendReminders(env, new Date());
   }),
   ...studio,
 ];
+
+/** Puts a paid member on the roster the deadline reminders walk. */
+async function enrol(memberId: number): Promise<void> {
+  using catalogue = await openCatalogue();
+  await catalogue.seen(memberId);
+}
+
+const emailed = (result: MailResult, own: string, cc: string | null): Emailed => (result === "sent" ? { sent: true, to: recipients(own, cc) } : { sent: false });
+
+/**
+ * The deadline reminders, on the days cloudflare.config.ts schedules, or when an admin reruns them from the Studio. Safe
+ * to rerun on any day: each member hears once per occasion, and a rerun reaches only those the last run missed.
+ */
+async function sendReminders(env: CpeEnv, at: Date): Promise<ReminderRun> {
+  const today = mytDate(at);
+  using catalogue = await openCatalogue();
+  const roster = await catalogue.roster();
+  const outcomes = await remindAll(roster, openLearner, (memberId, letter) => env.CLUB.mail(memberId, letter), today, env.CPE_URL);
+  const occasion = occasionOf(today);
+  console.log(`[reminders] ${occasion ?? "no occasion"} on ${today}: ${JSON.stringify(outcomes)}`);
+  if (outcomes.failed + outcomes.error > 0) console.error(`[reminders] ${outcomes.failed + outcomes.error} not sent; rerun from the Studio.`);
+  return { occasion, outcomes };
+}
 
 /**
  * The prototype's browser record, kept only where every field reads cleanly; anything malformed is dropped. The
@@ -308,5 +408,8 @@ export default {
   fetch(request, env) {
     const url = new URL(request.url);
     return url.pathname.startsWith("/api/") ? api(request, env) : env.ASSETS.fetch(request);
+  },
+  async scheduled(controller, env) {
+    await sendReminders(env, new Date(controller.scheduledTime));
   },
 } satisfies ExportedHandler<CpeEnv>;

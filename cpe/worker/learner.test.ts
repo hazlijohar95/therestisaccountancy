@@ -6,7 +6,7 @@ import { evaluate } from "../src/domain/mia.ts";
 import { defaultProfile, type LoggedEntry } from "../src/domain/progress.ts";
 import { acceptHeard, BANK_SECONDS, MAX_RATE, refill, seconds } from "../src/domain/rules.ts";
 import { createCatalogue } from "./catalogue.ts";
-import { createLearner, MIGRATIONS, type Assessed } from "./learner.ts";
+import { createLearner, EMAILS_PER_DAY, MIGRATIONS, type Assessed } from "./learner.ts";
 import { migrate, readable } from "./db.ts";
 import { memoryDb } from "./node-db.ts";
 import * as check from "./validate.ts";
@@ -241,6 +241,9 @@ test("a record from before MIA's model comes across whole: hours as minutes unde
   );
   assert.equal(s.logged.find((l) => l.id === "l6")?.date, "2026-03-02", "a day the old check let through reads as the day it rolled over to");
   assert.equal(s.certificates[0]?.miaNumber, null, "a certificate issued before MIA numbers were kept prints none");
+  assert.equal(s.certificates[0]?.company, null, "nor a firm");
+  assert.deepEqual(s.settings, { company: null, cc: null });
+  assert.deepEqual(s.saved, []);
   assert.deepEqual(s.certificates[0]?.tags, { ethics: 90 }, "a certificate issued before subjects is its whole credit under its field");
   assert.deepEqual(s.profile, defaultProfile);
   assert.deepEqual(s.declared, []);
@@ -265,6 +268,48 @@ test("a certificate keeps the MIA number it was issued with when the profile cha
   w.learner.setProfile({ ...defaultProfile, miaNumber: "CA 54321" });
   assert.equal(w.learner.snapshot().certificates[0]?.miaNumber, "CA 12345");
   assert.equal(w.learner.certificate(certificate.id)?.miaNumber, "CA 12345");
+});
+
+test("a certificate keeps the firm it was issued with when the settings change", () => {
+  const w = world();
+  w.learner.setSettings({ company: "Lim & Co", cc: "cpe@limco.com.my" });
+  const certificate = w.certify();
+  assert.equal(certificate.company, "Lim & Co");
+  w.learner.setSettings({ company: null, cc: null });
+  assert.equal(w.learner.certificate(certificate.id)?.company, "Lim & Co");
+  assert.deepEqual(w.learner.snapshot().settings, { company: null, cc: null });
+});
+
+test("saved courses list newest first, and saving or removing twice changes nothing", () => {
+  const w = world();
+  w.learner.save("a");
+  w.learner.save("b");
+  w.learner.save("a");
+  assert.deepEqual(w.learner.snapshot().saved, ["b", "a"], "saving again keeps its place");
+  w.learner.unsave("b");
+  w.learner.unsave("b");
+  assert.deepEqual(w.learner.snapshot().saved, ["a"]);
+  w.learner.save("b");
+  assert.deepEqual(w.learner.snapshot().saved, ["b", "a"]);
+});
+
+test("a day's reminder is claimed once, and one handed back can be claimed again", () => {
+  const w = world();
+  assert.equal(w.learner.claimReminder(day("2026-12-01")), true);
+  assert.equal(w.learner.claimReminder(day("2026-12-01")), false, "a rerun the same day sends nothing");
+  assert.equal(w.learner.claimReminder(day("2026-12-15")), true, "the next reminder day is its own");
+  w.learner.releaseReminder(day("2026-12-01"));
+  assert.equal(w.learner.claimReminder(day("2026-12-01")), true);
+});
+
+test("a member can ask for a limited number of emails in any 24 hours", () => {
+  const w = world();
+  for (let i = 0; i < EMAILS_PER_DAY; i++) assert.equal(w.learner.claimEmail(), true);
+  assert.equal(w.learner.claimEmail(), false);
+  w.tick(23 * 3600);
+  assert.equal(w.learner.claimEmail(), false, "still inside the 24 hours");
+  w.tick(3600);
+  assert.equal(w.learner.claimEmail(), true);
 });
 
 test("an entry put back after removal can keep its portal tick", () => {

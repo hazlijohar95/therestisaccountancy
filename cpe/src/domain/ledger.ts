@@ -43,7 +43,8 @@ export const ethicsMinutes = (entry: Pick<Entry, "minutes" | "tags">): number =>
 /** The ledger as a spreadsheet, one row per entry, with the fields MIA's portal and a CPE audit ask for. */
 export function toCsv(lines: readonly LedgerLine[]): string {
   const head = ["Date", "Title", "Organiser", "Hours", "Kind", "Appendix V item", "Ethics hours", "Certificate"];
-  const cell = (v: string) => `"${v.replaceAll('"', '""')}"`;
+  // A cell a spreadsheet would read as a formula is written as text, so a title like =HYPERLINK(...) stays a title.
+  const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replaceAll('"', '""')}"`;
   const rows = lines.map((l) =>
     [l.date, l.title, l.organiser, hours(l.minutes), activities[l.activity].kind, itemOf(l.activity), hours(ethicsMinutes(l)), l.certificateId ?? ""].map(cell).join(","),
   );
@@ -80,6 +81,19 @@ export function checkName(check: Pick<Check, "id">, year: number): string {
 }
 
 const short = (check: Check | undefined): number => (check ? Math.max(0, check.need - check.have) : 0);
+
+export interface YearShort {
+  /** What is left for the year: the largest of its own shortfalls, not their sum, since an ethics hour is also a structured hour. */
+  readonly left: number;
+  readonly ethics: number;
+  readonly auditor: number;
+}
+
+/** What the year's own checks still ask, leaving out the rolling window. */
+export function yearShort(checks: readonly Check[]): YearShort {
+  const of = (id: string) => checks.find((c) => c.id === id);
+  return { left: Math.max(0, ...checks.filter((c) => !c.id.startsWith("rolling-")).map(short)), ethics: short(of("ethics")), auditor: short(of("auditor")) };
+}
 
 /** Minutes in words: whole hours where they are whole, otherwise to the minute, so a few minutes short never reads as none. */
 export function span(minutes: number): string {
@@ -123,11 +137,9 @@ export function headline(standing: Standing, year: number, today: MytDate): Head
 
   if (standing.met) return { status: "covered", title: `${year}: covered`, deadline: null, notes };
 
-  const left = Math.max(0, ...standing.checks.filter((c) => !c.id.startsWith("rolling-")).map(short));
+  const { left, ethics, auditor } = yearShort(standing.checks);
   if (left === 0) return { status: "short", title: `${year}: this year's hours are met`, deadline: null, notes };
 
-  const ethics = short(of("ethics"));
-  const auditor = short(of("auditor"));
   const verb = current ? "left" : "short";
   const parts = [...(ethics > 0 ? [`${span(ethics)} of ethics`] : []), ...(auditor > 0 ? [`${span(auditor)} for your audit licence`] : [])];
   const title =

@@ -1,4 +1,4 @@
-import { bindings, defineConfig, exports } from "cf/config";
+import { bindings, defineConfig, exports, triggers } from "cf/config";
 import * as entrypoint from "./worker/index.ts" with { type: "cf-worker" };
 
 /*
@@ -17,6 +17,8 @@ export default defineConfig({
       CLUB: bindings.worker({ worker: process.env.CLUB_WORKER ?? "better-accountant", exportName: "CpeIdentity" }),
       AUDIO: bindings.r2({ name: "therestisaccountancy-cpe-audio" }),
       CLUB_URL: bindings.text(process.env.CLUB_URL ?? "https://therestisaccountancy.com"),
+      /** CPE's public address. Emailed links are built on it, never on a request's Host header. */
+      CPE_URL: bindings.text(process.env.CPE_URL ?? "https://cpe.therestisaccountancy.com"),
       // ELEVENLABS_API_KEY is an optional secret: set it with `cf workers secrets update` to turn on automatic timing.
       // Declared here it would be required at every deploy, so CpeEnv types it as optional instead.
     },
@@ -24,6 +26,8 @@ export default defineConfig({
       CatalogueStore: exports.durableObject({ storage: "sqlite" }),
       LearnerStore: exports.durableObject({ storage: "sqlite" }),
     },
+    /** Deadline reminders before MIA's portal closes on 31 December: 1 October, 1 December and 15 December, 9 am in Malaysia. */
+    triggers: [triggers.scheduled({ schedule: "0 1 1 10 *" }), triggers.scheduled({ schedule: "0 1 1 12 *" }), triggers.scheduled({ schedule: "0 1 15 12 *" })],
     assets: { notFoundHandling: "single-page-application", runWorkerFirst: ["/api/*"] },
     domains: ["cpe.therestisaccountancy.com"],
     workersDev: false,

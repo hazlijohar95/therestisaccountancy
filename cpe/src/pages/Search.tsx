@@ -22,7 +22,7 @@ function find(courses: readonly Course[], q: string, field: Field | null): Hit[]
   return courses.flatMap((course): Hit[] => {
     if (field && course.field !== field) return [];
     if (!needle) return [{ course }];
-    if ([course.title, course.dek, course.field, course.show.title].some((t) => t.toLowerCase().includes(needle))) return [{ course }];
+    if ([course.title, course.dek, course.field, course.show.title, ...course.presenters.map((p) => p.name)].some((t) => t.toLowerCase().includes(needle))) return [{ course }];
     const seg = course.segments.find((s) => s.text.toLowerCase().includes(needle));
     return seg ? [{ course, line: { text: seg.text, start: seg.start } }] : [];
   });

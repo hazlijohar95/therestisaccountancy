@@ -641,6 +641,8 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (member_id, post_id)
   );
   `,
+  /* CPE's deadline reminders: on unless the member stops them, like the other emails about their own activity. */
+  `ALTER TABLE members ADD COLUMN email_cpe INTEGER NOT NULL DEFAULT 1 CHECK (email_cpe IN (0, 1));`,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

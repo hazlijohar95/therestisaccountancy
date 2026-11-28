@@ -10,6 +10,7 @@ const copy = {
   digest: { ask: 'Stop the weekly email?', done: 'Done. No more weekly emails.' },
   replies: { ask: 'Stop emails about replies to your posts?', done: 'Done. No more emails about replies to your posts.' },
   onboarding: { ask: 'Stop the getting-started emails?', done: 'Done. No more getting-started emails.' },
+  cpe: { ask: 'Stop the CPE deadline reminders?', done: 'Done. No more CPE deadline reminders.' },
 } as const;
 type List = keyof typeof copy;
 const isList = (value: string): value is List => Object.hasOwn(copy, value);

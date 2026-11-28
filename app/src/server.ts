@@ -3,10 +3,12 @@ import { env, WorkerEntrypoint } from 'cloudflare:workers';
 import { site } from '../../src/data/site.ts';
 import { socialHost } from '../../src/data/social.ts';
 import { paymentCallback, refundWebhook } from '../../src/server/chip-routes.ts';
-import type { ClubBinding } from '../../src/server/cpe-contract.ts';
-import { identify, sessionToken, type ClubIdentity } from '../../src/server/cpe-identity.ts';
+import type { ClubBinding, CpeLetter, MailResult } from '../../src/server/cpe-contract.ts';
+import { identify, isCpeLetter, sessionToken, type ClubIdentity } from '../../src/server/cpe-identity.ts';
 import { hourly } from '../../src/server/jobs.ts';
-import { isSocialHost } from '../../src/server/paths.ts';
+import { cpeLetter } from '../../src/server/letters.ts';
+import { send } from '../../src/server/mail.ts';
+import { isSocialHost, paidAccess } from '../../src/server/paths.ts';
 import { unsubscribe } from '../../src/server/unsubscribe.ts';
 import { SOCIAL } from './lib/hosts.ts';
 import { withStore } from './lib/store.server.ts';
@@ -26,6 +28,22 @@ export class CpeIdentity extends WorkerEntrypoint<Env> implements ClubBinding {
       const member = key ? await store.club.sessionMember(key) : null;
       return identify(member, (memberId) => store.billing.access(memberId));
     });
+  }
+
+  /** Sends CPE's letter to the member's own address, unless it is on a list they stopped. */
+  async mail(memberId: number, letter: CpeLetter): Promise<MailResult> {
+    if (!Number.isInteger(memberId) || !isCpeLetter(letter)) throw new TypeError('CPE asked for a letter of the wrong shape.');
+    const to = await withStore(async (store) => {
+      // Mail the member did not just ask for goes only while membership is paid: a lapsed member cannot open what it links to.
+      if (letter.list) {
+        const member = await store.club.member(memberId);
+        if (!member) return 'no-member';
+        if (!paidAccess(member.role, await store.billing.access(memberId))) return 'stopped';
+      }
+      return store.mailings.recipient(memberId, letter.list);
+    });
+    if (typeof to === 'string') return to;
+    return (await send(cpeLetter(to, letter, new URL('/members/account#email', env.SITE_URL).href))) ? 'sent' : 'failed';
   }
 }
 

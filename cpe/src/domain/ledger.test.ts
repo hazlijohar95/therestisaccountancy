@@ -38,6 +38,7 @@ const certificate = (issuedAt: string, over: Partial<Certificate> = {}): Certifi
   credits: 1.5,
   tags: { ethics: 30, "auditing-standards": 60 },
   miaNumber: null,
+  company: null,
   ...over,
 });
 const state = (over: Partial<AppState>): AppState => ({ ...emptyState, ...over });
@@ -153,4 +154,11 @@ test("a year MIA does not ask for, and an exempt year, each say so in one senten
   assert.deepEqual(late, { status: "not-required", title: "2026: nothing required", deadline: null, notes: ["MIA counts your CPE from 2027, the first year after your admission that it asks for hours."] });
   const exempt = head(state({ profile: { ...defaultProfile, exemptions: [{ year: 2026, scope: "full" }] } }));
   assert.deepEqual(exempt, { status: "exempt", title: "2026: exempt", deadline: null, notes: ["MIA exempted you for this year, so it asks for no hours."] });
+});
+
+test("a CSV cell a spreadsheet would run as a formula is written as text", () => {
+  const [line] = entriesOf(state({ logged: [logged("2026-04-01", 1)] }));
+  const csv = toCsv([{ ...line!, title: '=HYPERLINK("https://evil.example","Open")', organiser: "@SUM(1)" }]);
+  assert.match(csv, /"'=HYPERLINK\(""https:\/\/evil\.example"",""Open""\)"/);
+  assert.match(csv, /"'@SUM\(1\)"/);
 });

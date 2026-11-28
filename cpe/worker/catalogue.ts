@@ -1,8 +1,9 @@
-import type { StudioVersion, VersionStatus } from "../src/domain/api.ts";
+import type { Ratings, Review, StudioVersion, VersionStatus } from "../src/domain/api.ts";
+import { summarise } from "../src/domain/ratings.ts";
 import { wholeUnder, type TagMinutes } from "../src/domain/subjects.ts";
-import type { Audio, CourseScript, Field, Level, Show, Timing } from "../src/domain/types.ts";
-import { integer, json, migrate, oneOf, optionalText, readable, real, text, type Db, type Row, type Warn } from "./db.ts";
-import { scripts as seedScripts, shows as seedShows } from "./seed/catalog.ts";
+import type { Audio, CourseScript, Field, Level, Presenter, Rating, Show, Timing } from "../src/domain/types.ts";
+import { integer, json, migrate, oneOf, optionalText, readable, real, text, Unreadable, type Db, type Row, type Warn } from "./db.ts";
+import { presenters as seedPresenters, scripts as seedScripts, shows as seedShows } from "./seed/catalog.ts";
 import seedTimings from "./seed/timings.json" with { type: "json" };
 import * as check from "./validate.ts";
 
@@ -54,7 +55,40 @@ const MIGRATIONS: readonly string[] = [
   `,
   /* The register carries a certificate's minutes per subject. One recorded before this reads as its whole credit under its field. */
   `ALTER TABLE issued ADD COLUMN tags TEXT;`,
+  /*
+   * Presenters are kept once and named by slug in each course's script. Ratings are per course, not per version, one
+   * a member: rating again replaces. by_name is how the rating shows to others, fixed when it was made.
+   */
+  `
+  CREATE TABLE presenters (
+    slug TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    credentials TEXT NOT NULL,
+    bio TEXT NOT NULL
+  );
+
+  CREATE TABLE ratings (
+    course_id TEXT NOT NULL,
+    member_id INTEGER NOT NULL,
+    stars INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+    comment TEXT NOT NULL,
+    by_name TEXT NOT NULL,
+    at TEXT NOT NULL,
+    PRIMARY KEY (course_id, member_id)
+  );
+  `,
+  /* Every paid member who has opened CPE: whom the deadline reminders walk. */
+  `
+  CREATE TABLE learners (
+    member_id INTEGER PRIMARY KEY,
+    seen_at TEXT NOT NULL
+  );
+  `,
 ];
+
+const STARS = [1, 2, 3, 4, 5] as const;
+/** Reviews listed on a course page, newest first. The rating itself counts every one. */
+const REVIEWS_SHOWN = 100;
 
 export type Status = VersionStatus;
 
@@ -106,6 +140,14 @@ const toEntry = (row: Row): Entry => ({
 
 const versionName = (row: Row) => `version ${String(row.version)} of course "${String(row.course_id)}"`;
 
+const toPresenter = (row: Row): Presenter => check.presenter({ slug: row.slug, name: row.name, credentials: row.credentials, bio: row.bio });
+
+const toReview = (row: Row): Review => {
+  const stars = STARS.find((s) => s === integer(row, "stars"));
+  if (stars === undefined) throw new Unreadable("stars is not from 1 to 5");
+  return { stars, comment: text(row, "comment"), by: text(row, "by_name"), at: text(row, "at") };
+};
+
 const toShow = (row: Row): Show => check.show({ id: row.id, title: row.title, blurb: row.blurb, art: row.art });
 
 /** Why a version cannot be published yet, in words an author can act on. Empty when it can. */
@@ -127,6 +169,7 @@ export function publishProblems(entry: Pick<Entry, "script" | "audio" | "timing"
 /** The sample courses' scripts and the timings measured from their rendered audio. */
 export interface SeedSource {
   readonly shows: readonly Show[];
+  readonly presenters: readonly Presenter[];
   readonly scripts: readonly CourseScript[];
   readonly timings: Readonly<Record<string, SeedTiming | undefined>>;
 }
@@ -164,6 +207,8 @@ export function createCatalogue(db: Db, now: () => Date = () => new Date(), warn
     return show ? { ...e, status: "published", show, audio: e.audio, timing: e.timing } : null;
   };
 
+  const unknownPresenter = (script: CourseScript): boolean => script.presenters.some((slug) => !db.prepare("SELECT 1 FROM presenters WHERE slug = ?").get(slug));
+
   const draftOf = (courseId: string): Entry | null => {
     const row = db.prepare("SELECT * FROM versions WHERE course_id = ? AND status = 'draft'").get(courseId);
     return row ? toEntry(row) : null;
@@ -184,10 +229,13 @@ export function createCatalogue(db: Db, now: () => Date = () => new Date(), warn
      * timings no longer fit its script is skipped and logged rather than failing the start: the catalogue serves
      * everyone. `pnpm test` refuses stale timings before they ship.
      */
-    seed(source: SeedSource = { shows: seedShows, scripts: seedScripts, timings: seedTimings }): void {
+    seed(source: SeedSource = { shows: seedShows, presenters: seedPresenters, scripts: seedScripts, timings: seedTimings }): void {
       db.transaction(() => {
         for (const show of source.shows) {
           db.prepare("INSERT OR IGNORE INTO shows (id, title, blurb, art) VALUES (?, ?, ?, ?)").run(show.id, show.title, show.blurb, show.art);
+        }
+        for (const p of source.presenters) {
+          db.prepare("INSERT OR IGNORE INTO presenters (slug, name, credentials, bio) VALUES (?, ?, ?, ?)").run(p.slug, p.name, p.credentials, p.bio);
         }
         for (const script of source.scripts) {
           if (db.prepare("SELECT 1 FROM courses WHERE id = ?").get(script.id)) continue;
@@ -205,6 +253,23 @@ export function createCatalogue(db: Db, now: () => Date = () => new Date(), warn
 
     shows(): Show[] {
       return db.prepare("SELECT * FROM shows ORDER BY rowid").all().map(toShow);
+    },
+
+    presenters(): Presenter[] {
+      return readable(db.prepare("SELECT * FROM presenters ORDER BY name COLLATE NOCASE, slug").all(), toPresenter, warn, (r) => `presenter "${String(r.slug)}"`);
+    },
+
+    /** Adds a new presenter, or refuses when the slug is already someone's: a second "Lim Wei" must not replace the first. */
+    addPresenter(p: Presenter): "added" | "taken" {
+      return db.prepare("INSERT OR IGNORE INTO presenters (slug, name, credentials, bio) VALUES (?, ?, ?, ?)").run(p.slug, p.name, p.credentials, p.bio).changes === 1 ? "added" : "taken";
+    },
+
+    /** Adds a presenter or changes one. A presenter's details show wherever they are named, in every version of every course. */
+    savePresenter(p: Presenter): void {
+      db.prepare(
+        `INSERT INTO presenters (slug, name, credentials, bio) VALUES (?, ?, ?, ?)
+         ON CONFLICT (slug) DO UPDATE SET name = excluded.name, credentials = excluded.credentials, bio = excluded.bio`,
+      ).run(p.slug, p.name, p.credentials, p.bio);
     },
 
     /**
@@ -252,10 +317,11 @@ export function createCatalogue(db: Db, now: () => Date = () => new Date(), warn
     entry,
     draft: draftOf,
 
-    /** A new course, as a first draft. Refused if the id is taken or the show does not exist. */
-    create(script: CourseScript, author: string): Entry | "taken" | "no-show" {
+    /** A new course, as a first draft. Refused if the id is taken or the show or a presenter does not exist. */
+    create(script: CourseScript, author: string): Entry | "taken" | "no-show" | "no-presenter" {
       return db.transaction(() => {
         if (!showById(script.showId)) return "no-show";
+        if (unknownPresenter(script)) return "no-presenter";
         if (db.prepare("SELECT 1 FROM courses WHERE id = ?").get(script.id)) return "taken";
         db.prepare("INSERT INTO courses (id, show_id, created_at) VALUES (?, ?, ?)").run(script.id, script.showId, iso());
         write(script.id, 1, "draft", script, null, null, author);
@@ -280,12 +346,13 @@ export function createCatalogue(db: Db, now: () => Date = () => new Date(), warn
     },
 
     /** Saves changes to the draft. The script's id cannot change, and a changed transcript keeps timings only if they still fit. */
-    saveDraft(courseId: string, changes: { script?: CourseScript; audio?: Audio | null; timing?: Timing | null }, author: string): Entry | "no-draft" | "no-show" {
+    saveDraft(courseId: string, changes: { script?: CourseScript; audio?: Audio | null; timing?: Timing | null }, author: string): Entry | "no-draft" | "no-show" | "no-presenter" {
       return db.transaction(() => {
         const draft = draftOf(courseId);
         if (!draft) return "no-draft";
         const script = changes.script ? { ...changes.script, id: courseId } : draft.script;
         if (!showById(script.showId)) return "no-show";
+        if (unknownPresenter(script)) return "no-presenter";
         const audio = changes.audio === undefined ? draft.audio : changes.audio;
         let timing = changes.timing === undefined ? draft.timing : changes.timing;
         if (changes.audio !== undefined && changes.timing === undefined) timing = null;
@@ -325,6 +392,49 @@ export function createCatalogue(db: Db, now: () => Date = () => new Date(), warn
       });
     },
 
+    /* Ratings */
+
+    /** Whether the course has a published version, so there is something to rate. */
+    isPublished(courseId: string): boolean {
+      return db.prepare("SELECT 1 FROM versions WHERE course_id = ? AND status = 'published'").get(courseId) !== undefined;
+    },
+
+    /** The rating of every course that has enough of them to show one, by course id. */
+    ratingSummaries(): Record<string, Rating> {
+      const out: Record<string, Rating> = {};
+      for (const row of db.prepare("SELECT course_id, sum(stars) AS total, count(*) AS n FROM ratings GROUP BY course_id").all()) {
+        const rating = summarise(real(row, "total"), integer(row, "n"));
+        if (rating) out[text(row, "course_id")] = rating;
+      }
+      return out;
+    },
+
+    /** What a member sees about a course's ratings. `canRate` is the caller's to decide: it depends on the member's certificates, which live elsewhere. */
+    ratingsFor(courseId: string, memberId: number, canRate: boolean): Ratings {
+      const totals = db.prepare("SELECT sum(stars) AS total, count(*) AS n FROM ratings WHERE course_id = ?").get(courseId);
+      const mine = db.prepare("SELECT * FROM ratings WHERE course_id = ? AND member_id = ?").get(courseId, memberId);
+      const reviews = db
+        .prepare("SELECT * FROM ratings WHERE course_id = ? AND comment <> '' ORDER BY at DESC, rowid DESC LIMIT ?")
+        .all(courseId, REVIEWS_SHOWN);
+      const n = totals ? integer(totals, "n") : 0;
+      const rating = n > 0 && totals ? summarise(real(totals, "total"), n) : null;
+      return {
+        rating,
+        // Below the threshold one review's stars would be the average, so reviews wait for the rating.
+        reviews: rating ? reviews.map(toReview) : [],
+        mine: mine ? toReview(mine) : null,
+        canRate,
+      };
+    },
+
+    /** A member's rating of a course. Rating again replaces the earlier one. */
+    rate(courseId: string, memberId: number, by: string, stars: number, comment: string): void {
+      db.prepare(
+        `INSERT INTO ratings (course_id, member_id, stars, comment, by_name, at) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (course_id, member_id) DO UPDATE SET stars = excluded.stars, comment = excluded.comment, by_name = excluded.by_name, at = excluded.at`,
+      ).run(courseId, memberId, stars, comment, by, iso());
+    },
+
     /* The register of issued certificates */
 
     /** Records a certificate on the public register. Recording the same one twice changes nothing. */
@@ -352,6 +462,17 @@ export function createCatalogue(db: Db, now: () => Date = () => new Date(), warn
         tags: optionalText(row, "tags") === null ? wholeUnder(field, minutes) : check.tagMinutes(json(row, "tags"), "tags", minutes),
         issuedAt: text(row, "issued_at"),
       };
+    },
+
+    /* The roster of members who use CPE */
+
+    /** Records that a paid member opened CPE. */
+    seen(memberId: number): void {
+      db.prepare("INSERT INTO learners (member_id, seen_at) VALUES (?, ?) ON CONFLICT (member_id) DO UPDATE SET seen_at = excluded.seen_at").run(memberId, iso());
+    },
+
+    roster(): number[] {
+      return db.prepare("SELECT member_id FROM learners ORDER BY member_id").all().map((r) => integer(r, "member_id"));
     },
   };
   return catalogue;

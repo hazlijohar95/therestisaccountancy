@@ -50,6 +50,22 @@ export interface Show {
   art: "mic" | "papers";
 }
 
+/** Someone who presents courses. Kept once in the catalogue; a course names its presenters by slug. */
+export interface Presenter {
+  readonly slug: string;
+  readonly name: string;
+  /** Post-nominals and role, as printed after the name: "CA (M), Partner at Lim & Co". */
+  readonly credentials: string;
+  readonly bio: string;
+}
+
+/** What members who earned the certificate thought of a course. */
+export interface Rating {
+  /** Mean stars, 1 to 5. */
+  readonly average: number;
+  readonly count: number;
+}
+
 export type CoverMotif = "ledger" | "dither" | "stamp" | "grid";
 
 /** Everything an author writes for one version of a course, answers included. Server only. */
@@ -63,6 +79,10 @@ export interface CourseScript {
   credits: Credits;
   motif: CoverMotif;
   published: string;
+  /** Slugs of the catalogue's presenters, in billing order. */
+  presenters: readonly string[];
+  /** What a listener should know first. Empty means none. */
+  prerequisites: readonly string[];
   objectives: readonly string[];
   glossary: readonly { term: string; meaning: string }[];
   segments: readonly Segment[];
@@ -106,6 +126,10 @@ export interface Course {
   credits: Credits;
   motif: CoverMotif;
   published: string;
+  presenters: readonly Presenter[];
+  prerequisites: readonly string[];
+  /** Null until enough members have rated it to say anything. */
+  rating: Rating | null;
   objectives: readonly string[];
   glossary: readonly { term: string; meaning: string }[];
   audio: string;

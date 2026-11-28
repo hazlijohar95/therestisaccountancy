@@ -98,3 +98,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.studio-presenter {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}

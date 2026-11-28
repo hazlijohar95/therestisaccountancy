@@ -42,7 +42,7 @@ On the By-Laws text, it probably does, and it does not need accreditation first.
 - **The risk:** MIA's FAQ for its own events says "Listening to pre-recorded webinar and/or reading from past webinar e-material shall not qualify as structured CPE credit hours." That rule concerns MIA's events and passive replays, not a course with assessment. An auditor could still apply it to us. This is the one question to put to MIA in writing before we market the hours as structured.
 - **Our bar against MIA's:** For its own webinars, MIA wants 80% of the time logged in plus a learning-outcome evaluation within 3 days. We require 95% of the audio heard, every review question answered and a passed assessment.
 
-Until MIA confirms in writing, keep the product's "not accredited" wording. Change it to "structured and verifiable under Appendix V 1(i)" only with that confirmation in hand.
+Decided on 28 November 2026: the product describes a course as structured online learning under Appendix V 1(i), says MIA has not reviewed it, and leaves the declaration to the member, as B110.2 already does. It does not wait for MIA's written confirmation. Sample courses, with synthetic voices, say their credit does not count. The wording lives in `src/domain/facts.ts`. If MIA later rules against pre-recorded courses, that file and the questions below are where to change course.
 
 Plain listening is not counted. The audio item was deleted from Appendix V in 2024, so an episode heard with no assessment is not a category we count by default.
 
@@ -184,7 +184,12 @@ Wired since:
 - A segment can carry a `tag`. A version's credited minutes are split by tag in proportion to its segments' audio (`tagMinutes` in `src/domain/subjects.ts`), and a certificate keeps that split from the day it is issued.
 - `LoggedEntry` carries `activity`, `minutes` and `tags`. Which entries are in the MIA portal is kept apart, as a set of entry ids, so a certificate can be ticked too.
 
+- The reminders and the audit pack in section 7. `reminder` (`src/domain/reminders.ts`) reads the same standing as the ledger and writes nothing for a covered year with every entry declared. The club sends it on its `cpe` list. The pack is `/ledger/<year>/pack`.
+- A member's firm, printed on certificates issued after they set it, and a copy address for the certificates and reports they email themselves. Reminders never go to the copy address, because they carry the member's own one-click stop.
+
 Not yet wired:
+
+- The reminder names the hours, ethics and days left, but not the courses that would fill them.
 
 - Credits are still set by the author. Deriving them from the segments' timed lengths, and refusing a course whose credit does not match its audio, waits for full-length audio.
 - `src/domain/rules.ts`: `MAX_RATE = 2` sets the heard-time budget. Credit needs the 80% real-time rule from section 5.

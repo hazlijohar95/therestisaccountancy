@@ -1,4 +1,4 @@
-import type { StudioCourse } from "../src/domain/api.ts";
+import type { StudioCourse, StudioIndex } from "../src/domain/api.ts";
 import { alignerFor } from "./alignment.ts";
 import { AUDIO_KEY } from "./audio.ts";
 import { publishProblems, type Entry } from "./catalogue.ts";
@@ -44,11 +44,29 @@ const uploadKey = (key: unknown) => {
   return k;
 };
 
+async function studioIndex(env: CpeEnv): Promise<StudioIndex> {
+  using catalogue = await openCatalogue();
+  return { courses: await catalogue.courses(), shows: await catalogue.shows(), presenters: await catalogue.presenters(), aligner: alignerFor(env)?.name ?? null };
+}
+
 export const studio: Route[] = [
   route("GET /api/studio", async (request, env) => {
     await admin(request, env);
+    return studioIndex(env);
+  }),
+  route("PUT /api/studio/presenters/:slug", async (request, env, param) => {
+    const slug = check.slug(param("slug"), "slug");
+    await admin(request, env);
+    const b = await body(request);
+    const presenter = check.presenter(b.presenter);
+    if (presenter.slug !== slug) throw refuse(400, "The presenter's slug must match the address.");
     using catalogue = await openCatalogue();
-    return { courses: await catalogue.courses(), shows: await catalogue.shows(), aligner: alignerFor(env)?.name ?? null };
+    if (b.create === true) {
+      if ((await catalogue.addPresenter(presenter)) === "taken") throw refuse(409, `The address ${slug} is taken by another presenter. Choose another.`);
+    } else {
+      await catalogue.savePresenter(presenter);
+    }
+    return studioIndex(env);
   }),
   route("POST /api/studio/courses", async (request, env) => {
     const who = await admin(request, env);
@@ -57,6 +75,7 @@ export const studio: Route[] = [
     const created = await catalogue.create(script, who.email);
     if (created === "taken") throw refuse(409, "A course already has that id.");
     if (created === "no-show") throw refuse(400, "Pick one of the shows.");
+    if (created === "no-presenter") throw refuse(400, "Pick presenters from the list. Add a new one first.");
     return courseView(script.id, env);
   }),
   route("GET /api/studio/courses/:id", async (request, env, param) => {
@@ -89,6 +108,7 @@ export const studio: Route[] = [
     const saved = await catalogue.saveDraft(courseId, changes, who.email);
     if (saved === "no-draft") throw refuse(409, "There is no draft. Start editing first.");
     if (saved === "no-show") throw refuse(400, "Pick one of the shows.");
+    if (saved === "no-presenter") throw refuse(400, "Pick presenters from the list. Add a new one first.");
     return courseView(courseId, env);
   }),
   route("DELETE /api/studio/courses/:id/draft", async (request, env, param) => {

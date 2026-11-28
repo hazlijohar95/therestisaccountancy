@@ -60,6 +60,7 @@ function Account() {
   const choices = [
     { name: 'replies', label: 'Replies to what I post in the community', hint: 'At most one email per post every six hours.', on: prefs.replies },
     { name: 'digest', label: 'A weekly email on Mondays', hint: 'New posts and coming sessions, only when there is news. Off unless you turn it on.', on: prefs.digest },
+    { name: 'cpe', label: 'CPE deadline reminders', hint: 'On 1 October, 1 December and 15 December, only while your CPE for the year is short or not yet declared to MIA.', on: prefs.cpe },
   ] as const;
 
   const toggleRenewal = async (event: FormEvent<HTMLFormElement>) => {
@@ -75,7 +76,7 @@ function Account() {
   const savePrefs = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const outcome = await prefsForm.run({ replies: form.has('replies'), digest: form.has('digest') });
+    const outcome = await prefsForm.run({ replies: form.has('replies'), digest: form.has('digest'), cpe: form.has('cpe') });
     if (!outcome) return;
     setSaved(outcome.ok);
   };

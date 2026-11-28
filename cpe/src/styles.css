@@ -2902,3 +2902,236 @@ label.option:not(:has([data-readonly])) {
     padding: var(--space-4) var(--space-4) var(--space-5);
   }
 }
+
+/* Ratings, saving, course facts */
+.stars {
+  display: inline-flex;
+  gap: 1px;
+  color: var(--ink);
+}
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--size-small);
+  color: var(--muted);
+}
+.saver:not(.saver--label) {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-round);
+  color: var(--muted);
+  transition: color var(--motion-quick), background var(--motion-quick);
+}
+.saver[data-pressed] {
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .saver:not(.saver--label):hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+}
+.tile .saver:not(.saver--label) {
+  margin-right: calc(-1 * var(--space-3));
+}
+.specs dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.specs dd a {
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.specs__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.accreditation {
+  margin-top: var(--space-3);
+  padding-left: var(--space-3);
+  border-left: var(--stroke-rule) solid var(--line-strong);
+  font-size: var(--size-small);
+  line-height: 1.45;
+}
+.presenter__bio {
+  max-width: 56ch;
+  color: var(--ink);
+}
+.reviews {
+  margin-top: var(--space-7);
+}
+.reviews__summary {
+  margin-bottom: var(--space-4);
+}
+.rateform {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 560px;
+  margin: var(--space-5) 0;
+}
+.rateform .field {
+  margin: 0;
+}
+.rateform__note {
+  font-size: var(--size-caption);
+}
+.starpick {
+  display: flex;
+  gap: var(--space-1);
+}
+.starpick__star {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-round);
+  color: var(--ink);
+}
+.starpick__star:focus-visible {
+  outline: var(--stroke-rule) solid var(--cpe);
+  outline-offset: 2px;
+}
+.reviewlist {
+  list-style: none;
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.reviewlist__item {
+  display: grid;
+  gap: 4px;
+  padding-top: var(--space-4);
+  border-top: var(--stroke-hair) solid var(--line);
+  max-width: 60ch;
+}
+.reviewlist__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--size-small);
+}
+
+/* Ledger: emailing the year and its audit pack */
+.standing__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: 0 var(--space-6) var(--space-5);
+}
+
+/* Audit pack: one year's evidence, printed as one PDF */
+.pack__page {
+  margin-bottom: var(--space-7);
+}
+.pack__cover {
+  padding: clamp(24px, 5vw, 56px);
+  border: var(--stroke-rule) solid var(--ink);
+  border-radius: var(--radius-lg);
+}
+.pack__name {
+  font: 300 clamp(2.2rem, 1.6rem + 3vw, 3.6rem) / 1 var(--font-display);
+  letter-spacing: -0.03em;
+  margin: var(--space-3) 0 var(--space-5);
+  overflow-wrap: anywhere;
+}
+.pack__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  margin-bottom: var(--space-6);
+}
+.pack__facts dt,
+.pack__sub {
+  display: block;
+  font: 500 var(--size-caption) var(--font-sans);
+  color: var(--muted);
+}
+.pack__facts dd {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.pack__title {
+  font: 300 1.6rem / 1.2 var(--font-display);
+  margin-bottom: var(--space-4);
+}
+.pack__table {
+  width: 100%;
+  margin: var(--space-5) 0;
+  border-collapse: collapse;
+  font-size: var(--size-small);
+}
+.pack__table th {
+  font: 500 var(--size-caption) var(--font-sans);
+  color: var(--muted);
+  text-align: left;
+}
+.pack__table th,
+.pack__table td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-bottom: var(--stroke-hair) solid var(--line-strong);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.pack__table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+/* The ledger is laid out for an A4 page; on a phone it scrolls sideways rather than squeezing seven columns. */
+.pack__scroll {
+  overflow-x: auto;
+}
+.pack__scroll .pack__table {
+  min-width: 640px;
+}
+.pack__contents,
+.pack__note {
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+.pack__verify {
+  margin-top: var(--space-3);
+  text-align: center;
+  font-size: var(--size-small);
+  overflow-wrap: anywhere;
+}
+.pack__end p + p {
+  margin-top: var(--space-3);
+}
+@media (max-width: 600px) {
+  .pack__page {
+    overflow-x: auto;
+  }
+}
+@media print {
+  .pack__page {
+    margin: 0;
+    break-after: page;
+  }
+  .pack__page:last-child {
+    break-after: auto;
+  }
+  .pack__cover {
+    border: none;
+    padding: 0;
+  }
+  .pack__table tr {
+    break-inside: avoid;
+  }
+  .pack__scroll {
+    overflow: visible;
+  }
+  .pack__scroll .pack__table {
+    min-width: 0;
+  }
+}

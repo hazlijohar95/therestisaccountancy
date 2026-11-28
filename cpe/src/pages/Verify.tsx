@@ -4,6 +4,7 @@ import { Check } from "../components/Icons.tsx";
 import type { Verified } from "../domain/api.ts";
 import { formatDay, mytDate } from "../domain/calendar.ts";
 import { formatHours } from "../domain/courses.ts";
+import { isSample, SAMPLE_STATEMENT } from "../domain/facts.ts";
 import { itemOf } from "../domain/subjects.ts";
 
 /** The public check of a certificate id, for anyone a member shows their certificate to. No sign-in. */
@@ -52,7 +53,7 @@ export function VerifyPage({ id }: { id: string }) {
         <li><span>Field of study</span><span>{result.field}</span></li>
         <li><span>Completed</span><span>{issued}</span></li>
       </ul>
-      <p className="muted">Sample course. Not accredited and not valid for regulatory CPE.</p>
+      {isSample(result.courseId) && <p className="muted">{SAMPLE_STATEMENT}</p>}
     </div>
   );
 }

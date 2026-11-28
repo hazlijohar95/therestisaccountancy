@@ -50,6 +50,8 @@ Edit a script in `worker/seed/catalog.ts` and rerun the command. New courses are
 - `src/domain/routes.ts` is the API contract: every route with what it takes and replies. The Worker's handlers (`route()` in `worker/http.ts`) and the app's `api()` are both typed from it, so changing a reply breaks the build on whichever side is out of date. Identity from the club follows `../src/server/cpe-contract.ts`, which the club's `CpeIdentity` entrypoint implements.
 - `src/domain/rules.ts` holds the credit rules, shared by the server, which decides credit, and the app, which shows it. A course's phase is derived from the server's evidence: the ranges heard, the review questions answered, and the attempts made.
 - `src/domain/ledger.ts` turns certificates and logged entries into ledger lines, the standing against the cycle, and the CSV export.
+- `src/domain/reminders.ts` writes the deadline reminder from the same standing. `worker/remind.ts` sends it to each member on the roster on 1 October, 1 December and 15 December, and `worker/letters.ts` writes the certificate and report emails. The club sends every one of them over its `CpeIdentity.mail` method, so the club stays the one owner of mail and its preferences.
+- `/ledger/<year>/pack` is the audit pack: a cover with the year's standing, the ledger, each certificate on its own page with its verify address, and MIA's 30-day exemption window, printed to one PDF.
 - `src/player.tsx` runs one shared audio element. It reports the element's own played ranges to the server, so seeking never counts. Playback stops at each unanswered review question, unless hands-free is on.
 - `src/studio/` is the Studio for club admins.
 
@@ -61,4 +63,4 @@ Edit a script in `worker/seed/catalog.ts` and rerun the command. New courses are
 
 ## Not real yet
 
-- The sample courses use synthetic voices and shortened audio. Credits and certificates are not accredited, and the professional body whose rules they must meet is still to be decided.
+- The sample courses use synthetic voices and shortened audio, and their credit does not count. Every seeded course is listed in `SAMPLE_COURSES` (`src/domain/facts.ts`); a course written in the Studio is real, and its page and certificate say it is structured learning under MIA By-Laws Appendix V 1(i).

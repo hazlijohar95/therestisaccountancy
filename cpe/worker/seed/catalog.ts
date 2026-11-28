@@ -1,4 +1,4 @@
-import type { CourseScript, Show } from "../../src/domain/types.ts";
+import type { CourseScript, Presenter, Show } from "../../src/domain/types.ts";
 
 export const shows: readonly Show[] = [
   {
@@ -15,6 +15,9 @@ export const shows: readonly Show[] = [
   },
 ];
 
+/** The sample courses name no presenters: invented people with real-sounding names and credentials could be taken for real accountants. */
+export const presenters: readonly Presenter[] = [];
+
 export const scripts: readonly CourseScript[] = [
   {
     id: "five-threats",
@@ -26,6 +29,8 @@ export const scripts: readonly CourseScript[] = [
     credits: 1,
     motif: "stamp",
     published: "2026-11-18",
+    presenters: [],
+    prerequisites: [],
     objectives: [
       "Name the five fundamental principles every professional accountant must follow.",
       "Recognise the five categories of threat to those principles.",
@@ -119,6 +124,8 @@ export const scripts: readonly CourseScript[] = [
     credits: 1,
     motif: "ledger",
     published: "2026-11-12",
+    presenters: [],
+    prerequisites: ["Working knowledge of double-entry bookkeeping"],
     objectives: [
       "List the five steps of the IFRS 15 revenue model in order.",
       "Allocate a bundled transaction price using relative standalone selling prices.",
@@ -235,6 +242,8 @@ export const scripts: readonly CourseScript[] = [
     credits: 0.5,
     motif: "grid",
     published: "2026-11-05",
+    presenters: [],
+    prerequisites: [],
     objectives: [
       "Calculate a break-even hourly rate from income target, costs and billable capacity.",
       "Explain why utilisation, not hours worked, drives the floor rate.",
@@ -304,6 +313,8 @@ export const scripts: readonly CourseScript[] = [
     credits: 0.5,
     motif: "dither",
     published: "2026-10-29",
+    presenters: [],
+    prerequisites: ["Basic familiarity with how audit evidence is gathered"],
     objectives: [
       "Describe professional scepticism and why it matters more when documents are easy to fabricate.",
       "Rank audit evidence by reliability and choose stronger corroboration.",

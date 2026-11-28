@@ -1,9 +1,9 @@
 import { parseMytDate, type MytDate } from "../src/domain/calendar.ts";
 import type { Exemption, Tag } from "../src/domain/mia.ts";
-import type { LoggedEntry, MemberProfile } from "../src/domain/progress.ts";
+import { isEmailAddress, type LoggedEntry, type MemberProfile, type Settings } from "../src/domain/progress.ts";
 import { isActivity, isTag, wholeUnder, type TagMinutes } from "../src/domain/subjects.ts";
 import { merge, type Range } from "../src/domain/rules.ts";
-import type { Audio, Checkpoint, CourseScript, CoverMotif, Credits, Field, Level, Question, Segment, Show, Timing } from "../src/domain/types.ts";
+import type { Audio, Checkpoint, CourseScript, CoverMotif, Credits, Field, Level, Presenter, Question, Segment, Show, Timing } from "../src/domain/types.ts";
 import { fields } from "../src/domain/courses.ts";
 
 /** Input that does not have the shape the API expects. The router answers it with 400 and the message. */
@@ -102,6 +102,13 @@ function segment(value: unknown, path: string): Segment {
   return { speaker: string(s.speaker, `${path}.speaker`, { max: 80 }), text: string(s.text, `${path}.text`, { max: 5000 }), ...(chapter ? { chapter } : {}), ...(tag ? { tag } : {}) };
 }
 
+/** A script saved before presenters existed has none: published versions never change, so old rows lack the field. */
+function presenterSlugs(value: unknown, path: string): string[] {
+  const slugs = list(value ?? [], path, 10).map((s, i) => slug(s, `${path}[${i}]`));
+  if (new Set(slugs).size !== slugs.length) fail(path, "must name each presenter once");
+  return slugs;
+}
+
 /** A course script as an author saved it. Drafts may be incomplete only in what publishing checks separately. */
 export function script(value: unknown, path = "course"): CourseScript {
   const c = record(value, path);
@@ -121,6 +128,8 @@ export function script(value: unknown, path = "course"): CourseScript {
     credits: oneOf(c.credits, `${path}.credits`, CREDITS),
     motif: oneOf(c.motif, `${path}.motif`, MOTIFS),
     published: isoDate(c.published, `${path}.published`),
+    presenters: presenterSlugs(c.presenters, `${path}.presenters`),
+    prerequisites: list(c.prerequisites ?? [], `${path}.prerequisites`, 20).map((o, i) => string(o, `${path}.prerequisites[${i}]`, { max: 500 })),
     objectives: list(c.objectives, `${path}.objectives`, 30).map((o, i) => string(o, `${path}.objectives[${i}]`, { max: 500 })),
     glossary: list(c.glossary, `${path}.glossary`, 100).map((g, i) => {
       const e = record(g, `${path}.glossary[${i}]`);
@@ -233,5 +242,31 @@ export function profile(value: unknown, path = "profile"): MemberProfile {
     approvedAuditor: p.approvedAuditor === true,
     exemptions,
     miaNumber: optional(p.miaNumber, (v) => string(v, `${path}.miaNumber`, { max: 20 })) ?? null,
+  };
+}
+
+export function presenter(value: unknown, path = "presenter"): Presenter {
+  const p = record(value, path);
+  return {
+    slug: slug(p.slug, `${path}.slug`),
+    name: string(p.name, `${path}.name`, { max: 120 }),
+    credentials: string(p.credentials ?? "", `${path}.credentials`, { max: 200, empty: true }),
+    bio: string(p.bio ?? "", `${path}.bio`, { max: 2000, empty: true }),
+  };
+}
+
+export function email(value: unknown, path: string): string {
+  const v = string(value, path, { max: 254 });
+  return isEmailAddress(v) ? v : fail(path, "must be one email address");
+}
+
+const blank = (value: unknown) => value === undefined || value === null || (typeof value === "string" && !value.trim());
+
+/** The member's settings. A blank firm or copy address is none. */
+export function settings(value: unknown, path = "settings"): Settings {
+  const s = record(value, path);
+  return {
+    company: blank(s.company) ? null : string(s.company, `${path}.company`, { max: 120 }),
+    cc: blank(s.cc) ? null : email(s.cc, `${path}.cc`),
   };
 }

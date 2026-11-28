@@ -10,7 +10,6 @@ import { formatDay, mytDate, parseMytDate, yearOf } from "../../domain/calendar.
 import { rulesetFor, type Exemption } from "../../domain/mia.ts";
 import type { MemberProfile } from "../../domain/progress.ts";
 import { useActions } from "../../state.tsx";
-import { toasts as toast } from "../../toasts.ts";
 import { saving, Sheet, Stepper } from "./parts.tsx";
 
 /** An exemption as the form holds it: the hours MIA still asks for that year, none for a full exemption. */
@@ -86,11 +85,10 @@ export function ProfileDialog({ value }: { value: MemberProfile }) {
     >
       <Form
         className="sheet__form"
-        onFormSubmit={() => {
+        onFormSubmit={async () => {
           if (admittedError || exemptError) return;
           const profile: MemberProfile = { miaNumber: d.miaNumber.trim() || null, admitted, approvedAuditor: d.approvedAuditor, exemptions: toExemptions(d.exemptions) };
-          void saving(actions.setProfile(profile)).then(() => toast.add({ title: "MIA details saved" }));
-          setOpen(false);
+          if (await saving(actions.setProfile(profile), { title: "MIA details saved" })) setOpen(false);
         }}
       >
         <Field.Root name="miaNumber" className="field">

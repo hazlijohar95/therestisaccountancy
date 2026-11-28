@@ -11,6 +11,7 @@ export async function send(letter: Letter): Promise<boolean> {
     const sent = await env.EMAIL.send({
       from: { name: letter.from ?? site.name, email: env.MAIL_FROM },
       to: typeof letter.to === 'string' ? letter.to : [...letter.to],
+      ...(letter.cc && { cc: letter.cc }),
       subject: letter.subject,
       text,
       html,
@@ -18,7 +19,7 @@ export async function send(letter: Letter): Promise<boolean> {
       ...(letter.attachments && { attachments: letter.attachments.map((a) => ({ disposition: 'attachment' as const, ...a })) }),
     });
     /* The domain only, so the log names no person. Pairs with Cloudflare's own record of the message by its id. */
-    const domains = [letter.to].flat().map((address) => address.split('@')[1] ?? '?').join(', ');
+    const domains = [letter.to, letter.cc ?? []].flat().map((address) => address.split('@')[1] ?? '?').join(', ');
     console.log(`[email] accepted "${letter.subject}" for ${domains} as ${sent.messageId}`);
     return true;
   } catch (error) {

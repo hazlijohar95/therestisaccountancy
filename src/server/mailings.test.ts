@@ -40,9 +40,9 @@ test('the digest goes only to active members with the club who asked for it, onc
   w.billing.opened('p-aina', aina.id, 'checkout', 'month', 9900);
   assert.ok(w.billing.paid('p-aina', false));
   assert.deepEqual(w.mailings.digestRecipients(), [], 'nobody gets it without asking');
-  w.mailings.setPrefs(abu.id, { replies: true, digest: true });
+  w.mailings.setPrefs(abu.id, { replies: true, digest: true, cpe: true });
   assert.deepEqual(w.mailings.digestRecipients(), [], 'a member who never paid has no members’ room to hear about');
-  w.mailings.setPrefs(aina.id, { replies: true, digest: true });
+  w.mailings.setPrefs(aina.id, { replies: true, digest: true, cpe: true });
   const [subscriber, ...rest] = w.mailings.digestRecipients();
   assert.deepEqual(rest, []);
   assert.equal(subscriber?.name, 'Aina');
@@ -201,4 +201,23 @@ test('onboardingWaiting counts who is owed an email without marking anyone, and 
 
   assert.equal(w.mailings.dueOnboarding().length, 2);
   assert.equal(w.mailings.onboardingWaiting(), 0, 'once sent, no one is waiting');
+});
+
+test('a CPE email goes to an active member by id, and a CPE reminder only while they have not stopped it', async () => {
+  const w = await world();
+  const aina = await w.join('aina@firm.com.my', 'Aina');
+  const invited = w.club.appointAdmin({ email: 'new@club.test', name: 'Not yet active' });
+  const to = w.mailings.recipient(aina.id, 'cpe');
+  assert.ok(typeof to === 'object');
+  assert.deepEqual([to.email, to.name], ['aina@firm.com.my', 'Aina']);
+  assert.equal(w.mailings.recipient(invited.id), 'no-member', 'nobody who has not set a password is emailed');
+  assert.equal(w.mailings.recipient(9999), 'no-member');
+
+  assert.equal(w.mailings.prefs(aina.id).cpe, true, 'reminders are on until the member stops them');
+  assert.equal(w.mailings.unsubscribe(to.key, 'cpe'), true);
+  assert.equal(w.mailings.recipient(aina.id, 'cpe'), 'stopped');
+  assert.ok(typeof w.mailings.recipient(aina.id) === 'object', 'a certificate the member asked for still goes');
+  assert.equal(w.mailings.prefs(aina.id).replies, true, 'and every other email is as it was');
+  w.mailings.setPrefs(aina.id, { replies: true, digest: false, cpe: true });
+  assert.ok(typeof w.mailings.recipient(aina.id, 'cpe') === 'object', 'turned back on in the account page');
 });

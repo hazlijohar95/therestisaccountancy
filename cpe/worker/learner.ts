@@ -1,5 +1,5 @@
 import { mytDate, parseMytDate, type MytDate } from "../src/domain/calendar.ts";
-import { defaultProfile, type AppState, type Attempt, type Certificate, type CourseProgress, type LoggedEntry, type MemberProfile } from "../src/domain/progress.ts";
+import { defaultProfile, type AppState, type Attempt, type Certificate, type CourseProgress, type LoggedEntry, type MemberProfile, type Settings } from "../src/domain/progress.ts";
 import { acceptHeard, passes, readyForAssessment, refill, type Range } from "../src/domain/rules.ts";
 import { isActivity, wholeUnder, type TagMinutes } from "../src/domain/subjects.ts";
 import type { Field, Level, Question } from "../src/domain/types.ts";
@@ -129,7 +129,32 @@ export const MIGRATIONS: readonly string[] = [
   `,
   /* A certificate keeps the MIA number printed on it when issued; editing the profile later never rewrites it. */
   `ALTER TABLE certificates ADD COLUMN mia_number TEXT;`,
+  /*
+   * The member's settings, and the firm printed on each certificate as they held it when issued. Saved courses, the
+   * days a deadline reminder was sent, so a rerun on the same day sends none, and when the member asked for an email.
+   */
+  `
+  ALTER TABLE learner ADD COLUMN company TEXT;
+  ALTER TABLE learner ADD COLUMN cc TEXT;
+  ALTER TABLE certificates ADD COLUMN company TEXT;
+
+  CREATE TABLE saved (
+    course_id TEXT PRIMARY KEY,
+    saved_at TEXT NOT NULL
+  );
+
+  CREATE TABLE reminders (
+    sent_on TEXT PRIMARY KEY
+  );
+
+  CREATE TABLE emails (
+    at TEXT NOT NULL
+  );
+  `,
 ];
+
+/** Emails a member may ask for in 24 hours. Each can copy an address they typed, so this keeps the club's sender from being anyone's relay. */
+export const EMAILS_PER_DAY = 20;
 
 /** What a published version tells the learner store to grade and certify. Kept apart from the catalogue's own types. */
 export interface Assessed {
@@ -195,8 +220,11 @@ const toCertificate = (row: Row): Certificate => {
     credits,
     tags: optionalText(row, "tags") === null ? wholeUnder(field, minutes) : check.tagMinutes(json(row, "tags"), "tags", minutes),
     miaNumber: optionalText(row, "mia_number"),
+    company: optionalText(row, "company"),
   };
 };
+
+const settingsOf = (row: Row): Settings => ({ company: optionalText(row, "company"), cc: optionalText(row, "cc") });
 
 const profileOf = (row: Row): MemberProfile => (optionalText(row, "profile") === null ? defaultProfile : check.profile(json(row, "profile")));
 
@@ -318,6 +346,8 @@ export function createLearner(db: Db, now: () => Date = () => new Date(), warn: 
         profile: profile ?? defaultProfile,
         logged: readable(db.prepare("SELECT * FROM logged ORDER BY date, created_at").all(), toLogged, warn, (r) => `logged entry ${String(r.id)}`),
         declared: db.prepare("SELECT entry_id FROM declared ORDER BY entry_id").all().map((r) => text(r, "entry_id")),
+        saved: db.prepare("SELECT course_id FROM saved ORDER BY saved_at DESC, rowid DESC").all().map((r) => text(r, "course_id")),
+        settings: settingsOf(row),
       };
     },
 
@@ -413,11 +443,12 @@ export function createLearner(db: Db, now: () => Date = () => new Date(), warn: 
             credits: course.credits,
             tags: course.tags,
             miaNumber: readable([learnerRow()], profileOf, warn, () => "profile")[0]?.miaNumber ?? null,
+            company: settingsOf(learnerRow()).company,
           };
           const c = certificate;
           db.prepare(
-            `INSERT INTO certificates (id, course_id, version, issued_at, name, correct, total, title, provider, field, level, credits, tags, mia_number) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          ).run(c.id, c.courseId, c.version, c.issuedAt, c.name, c.correct, c.total, c.title, c.provider, c.field, c.level, c.credits, JSON.stringify(c.tags), c.miaNumber);
+            `INSERT INTO certificates (id, course_id, version, issued_at, name, correct, total, title, provider, field, level, credits, tags, mia_number, company) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          ).run(c.id, c.courseId, c.version, c.issuedAt, c.name, c.correct, c.total, c.title, c.provider, c.field, c.level, c.credits, JSON.stringify(c.tags), c.miaNumber, c.company);
         }
         return { correct, total, passed, results, certificate };
       });
@@ -439,6 +470,44 @@ export function createLearner(db: Db, now: () => Date = () => new Date(), warn: 
 
     setProfile(profile: MemberProfile): void {
       db.prepare("UPDATE learner SET profile = ? WHERE id = 1").run(JSON.stringify(profile));
+    },
+
+    settings(): Settings {
+      return settingsOf(learnerRow());
+    },
+
+    /** The firm printed on certificates issued from now on, and who gets a copy of emailed certificates and reports. */
+    setSettings(settings: Settings): void {
+      db.prepare("UPDATE learner SET company = ?, cc = ? WHERE id = 1").run(settings.company, settings.cc);
+    },
+
+    /** Saves a course for later. Saving it again keeps the day it was first saved. */
+    save(courseId: string): void {
+      db.prepare("INSERT OR IGNORE INTO saved (course_id, saved_at) VALUES (?, ?)").run(courseId, iso());
+    },
+
+    unsave(courseId: string): void {
+      db.prepare("DELETE FROM saved WHERE course_id = ?").run(courseId);
+    },
+
+    /** Counts an email the member asked for. False once they have asked for EMAILS_PER_DAY in the last 24 hours. */
+    claimEmail(): boolean {
+      return db.transaction(() => {
+        db.prepare("DELETE FROM emails WHERE at <= ?").run(new Date(now().getTime() - 86_400_000).toISOString());
+        if (integer(db.prepare("SELECT count(*) AS n FROM emails").get()!, "n") >= EMAILS_PER_DAY) return false;
+        db.prepare("INSERT INTO emails (at) VALUES (?)").run(iso());
+        return true;
+      });
+    },
+
+    /** Claims the deadline reminder for a Malaysian day. True the first time only, so a rerun that day sends none. */
+    claimReminder(on: MytDate): boolean {
+      return db.prepare("INSERT OR IGNORE INTO reminders (sent_on) VALUES (?)").run(on).changes === 1;
+    },
+
+    /** Hands back a day's reminder that did not send, so a rerun tries it again. */
+    releaseReminder(on: MytDate): void {
+      db.prepare("DELETE FROM reminders WHERE sent_on = ?").run(on);
     },
 
     /** Adds an entry the member logged. `declared` restores the portal tick of an entry being put back after removal. */

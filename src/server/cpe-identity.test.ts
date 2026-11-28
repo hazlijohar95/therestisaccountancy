@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createBilling } from './billing.ts';
 import { createClub } from './club.ts';
-import { identify, sessionToken } from './cpe-identity.ts';
+import { identify, isCpeLetter, sessionToken } from './cpe-identity.ts';
 import { openDatabase } from './node-db.ts';
 
 const SITE = 'https://therestisaccountancy.com/';
@@ -62,4 +62,20 @@ test('the session token is read from the forwarded Cookie header, and nothing el
   assert.equal(sessionToken('mysession=abc'), null, 'only the exact name');
   assert.equal(sessionToken('session='), null);
   assert.equal(sessionToken(null), null);
+});
+
+test('a letter from CPE is checked before the club sends it', () => {
+  const letter = { subject: 'Your CPE record for 2026', lines: ['Text.', { href: 'https://cpe.therestisaccountancy.com/ledger', label: 'Open My CPE' }], cc: 'admin@firm.com.my', attachments: [{ filename: 'cpe-2026.csv', type: 'text/csv', content: 'a,b' }] };
+  assert.equal(isCpeLetter(letter), true);
+  assert.equal(isCpeLetter({ ...letter, cc: null, list: 'cpe' }), true);
+  for (const [why, bad] of [
+    ['a subject on two lines', { ...letter, subject: 'Hi\r\nBcc: x@y.co' }],
+    ['a link that is not on the web', { ...letter, lines: [{ href: 'javascript:alert(1)' }] }],
+    ['two copy addresses', { ...letter, cc: 'a@b.co, c@d.co' }],
+    ['a list the club does not have', { ...letter, list: 'digest' }],
+    ['an attachment named with a path', { ...letter, attachments: [{ filename: '../x.csv', type: 'text/csv', content: '' }] }],
+    ['no lines', { subject: 'x' }],
+  ] as const) {
+    assert.equal(isCpeLetter(bad), false, why);
+  }
 });

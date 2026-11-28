@@ -14,17 +14,19 @@ export interface Subscriber extends Recipient {
 }
 
 /** The optional emails, each of which one click can stop. */
-export const LISTS = ['replies', 'digest', 'onboarding'] as const;
+export const LISTS = ['replies', 'digest', 'onboarding', 'cpe'] as const;
 export type List = (typeof LISTS)[number];
 
 /** Which club emails a member wants. Invitations, resets and session emails they asked for always go. */
 export interface EmailPrefs {
   readonly replies: boolean;
   readonly digest: boolean;
+  /** CPE's deadline reminders before MIA's portal closes on 31 December. */
+  readonly cpe: boolean;
 }
 
 /** The lists a member can also turn on and off on their account page. The rest only stop. */
-export const inSettings = (list: List): list is keyof EmailPrefs => list === 'replies' || list === 'digest';
+export const inSettings = (list: List): list is keyof EmailPrefs => list === 'replies' || list === 'digest' || list === 'cpe';
 
 /** A member hears about replies to a post at most this often, however busy it gets. */
 export const REPLY_NOTICE_GAP_MS = 6 * 3_600_000;
@@ -64,7 +66,7 @@ export function digestWeek(at: Date): string | null {
 const iso = (date: Date) => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 export const toRecipient = (row: Row): Recipient => ({ email: text(row, 'email'), name: text(row, 'name') });
 const toSubscriber = (row: Row): Subscriber => ({ ...toRecipient(row), key: text(row, 'unsubscribe_key') });
-const COLUMN: Record<List, string> = { replies: 'email_replies', digest: 'digest_opt_in', onboarding: 'email_onboarding' };
+const COLUMN: Record<List, string> = { replies: 'email_replies', digest: 'digest_opt_in', onboarding: 'email_onboarding', cpe: 'email_cpe' };
 
 /** Members created since the keys were added get one before they are emailed. */
 const keyed = (db: Db) => db.exec('UPDATE members SET unsubscribe_key = lower(hex(randomblob(16))) WHERE unsubscribe_key IS NULL');
@@ -122,12 +124,26 @@ export function createMailings(db: Db, now: () => Date = () => new Date()) {
 
   return {
     prefs(memberId: number): EmailPrefs {
-      const row = db.prepare('SELECT email_replies, digest_opt_in FROM members WHERE id = ?').get(memberId);
-      return { replies: row ? integer(row, 'email_replies') === 1 : false, digest: row ? integer(row, 'digest_opt_in') === 1 : false };
+      const row = db.prepare('SELECT email_replies, digest_opt_in, email_cpe FROM members WHERE id = ?').get(memberId);
+      const on = (column: string) => (row ? integer(row, column) === 1 : false);
+      return { replies: on('email_replies'), digest: on('digest_opt_in'), cpe: on('email_cpe') };
     },
 
     setPrefs(memberId: number, prefs: EmailPrefs): void {
-      db.prepare('UPDATE members SET email_replies = ?, digest_opt_in = ? WHERE id = ?').run(prefs.replies ? 1 : 0, prefs.digest ? 1 : 0, memberId);
+      db.prepare('UPDATE members SET email_replies = ?, digest_opt_in = ?, email_cpe = ? WHERE id = ?').run(prefs.replies ? 1 : 0, prefs.digest ? 1 : 0, prefs.cpe ? 1 : 0, memberId);
+    },
+
+    /**
+     * The active member an email goes to by id, with the key that stops `list`. 'stopped' when the email is on a list
+     * they stopped; 'no-member' when no active member has the id.
+     */
+    recipient(memberId: number, list?: List): Subscriber | 'stopped' | 'no-member' {
+      return db.transaction(() => {
+        keyed(db);
+        const row = db.prepare(`SELECT email, name, unsubscribe_key, ${list ? COLUMN[list] : '1'} AS wanted FROM members WHERE id = ? AND ${STATUS_SQL.active}`).get(memberId);
+        if (!row) return 'no-member';
+        return integer(row, 'wanted') === 1 ? toSubscriber(row) : 'stopped';
+      });
     },
 
     /**

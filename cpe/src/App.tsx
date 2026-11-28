@@ -6,7 +6,7 @@ import { usePlayer } from "./player.tsx";
 import { Link, usePath } from "./router.tsx";
 import { useCatalogue, useSession } from "./state.tsx";
 import { Gate } from "./pages/Gate.tsx";
-import { Assessment, CertificatePage, CheckpointCard, CoursePage, Home, Landing, Ledger, PlayerBar, prefetchWhenIdle, Search, ShowPage, Studio, ToastLayer, VerifyPage } from "./pages/index.ts";
+import { Assessment, AuditPack, CertificatePage, CheckpointCard, CoursePage, Home, Landing, Ledger, PlayerBar, prefetchWhenIdle, PresenterPage, Search, ShowPage, Studio, ToastLayer, VerifyPage } from "./pages/index.ts";
 import { NotFound } from "./pages/NotFound.tsx";
 
 const Pending = () => <div className="view" aria-busy="true" />;
@@ -18,10 +18,12 @@ type Route =
   | { page: "ledger" }
   | { page: "show"; id: string }
   | { page: "course"; id: string }
+  | { page: "presenter"; id: string }
   | { page: "assessment"; id: string }
   | { page: "certificate"; id: string }
   | { page: "verify"; id: string }
   | { page: "studio"; id: string | null }
+  | { page: "pack"; year: number }
   | { page: "missing" };
 
 function route(pathname: string): Route {
@@ -32,10 +34,12 @@ function route(pathname: string): Route {
   if (a === "ledger" && !b) return { page: "ledger" };
   if (a === "show" && b && !c) return { page: "show", id: b };
   if (a === "course" && b && !c) return { page: "course", id: b };
+  if (a === "presenters" && b && !c) return { page: "presenter", id: b };
   if (a === "course" && b && c === "assessment") return { page: "assessment", id: b };
   if (a === "certificate" && b && !c) return { page: "certificate", id: b };
   if (a === "verify" && b && !c) return { page: "verify", id: decodeURIComponent(b) };
   if (a === "studio" && !c) return { page: "studio", id: b ?? null };
+  if (a === "ledger" && b && /^\d{4}$/.test(b) && c === "pack") return { page: "pack", year: Number(b) };
   return { page: "missing" };
 }
 
@@ -54,6 +58,8 @@ function titleOf(r: Route, catalogue: ReturnType<typeof useCatalogue>): string {
       return catalogue.shows.find((s) => s.id === r.id)?.title ?? "Show";
     case "course":
       return course ?? "Course";
+    case "presenter":
+      return catalogue.presenters.find((p) => p.slug === r.id)?.name ?? "Presenter";
     case "assessment":
       return course ? `Assessment · ${course}` : "Assessment";
     case "certificate":
@@ -62,6 +68,8 @@ function titleOf(r: Route, catalogue: ReturnType<typeof useCatalogue>): string {
       return "Certificate check";
     case "studio":
       return "Studio";
+    case "pack":
+      return `Audit pack ${r.year}`;
     case "missing":
       return "Not found";
   }
@@ -109,8 +117,8 @@ export function App() {
   // Everything but the landing page and certificate checks is for paid club members.
   const gated = r.page !== "verify" && session.status !== "member";
 
-  if (r.page === "assessment" || r.page === "certificate" || r.page === "verify" || gated) {
-    const back = r.page === "assessment" ? `/course/${r.id}` : r.page === "certificate" ? "/ledger" : "/";
+  if (r.page === "assessment" || r.page === "certificate" || r.page === "verify" || r.page === "pack" || gated) {
+    const back = r.page === "assessment" ? `/course/${r.id}` : r.page === "certificate" || r.page === "pack" ? "/ledger" : "/";
     return (
       <div className="focus">
         <header className="focus__bar noprint">
@@ -131,6 +139,8 @@ export function App() {
               <CertificatePage id={r.id} />
             ) : r.page === "verify" ? (
               <VerifyPage id={r.id} />
+            ) : r.page === "pack" ? (
+              <AuditPack year={r.year} />
             ) : null}
           </Suspense>
         </main>
@@ -155,6 +165,7 @@ export function App() {
           {r.page === "ledger" && <Ledger />}
           {r.page === "show" && <ShowPage key={r.id} id={r.id} />}
           {r.page === "course" && <CoursePage key={r.id} id={r.id} />}
+          {r.page === "presenter" && <PresenterPage key={r.id} slug={r.id} />}
           {r.page === "studio" && <Studio id={r.id} />}
           {r.page === "missing" && <NotFound />}
         </Suspense>

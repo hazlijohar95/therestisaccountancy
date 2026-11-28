@@ -6,6 +6,7 @@ import { capitalised, firstName, formatDay, formatMoment, listOf, numberWord, ta
 import type { JoinedVia, JoinRequest, LinkPurpose, PasswordLink } from './club.ts';
 import type { ActivityKind } from './activity.ts';
 import { calendarFile, sessionEvent } from './calendar.ts';
+import type { CpeLetter } from './cpe-contract.ts';
 import type { List, OnboardingStep, Recipient, Subscriber } from './mailings.ts';
 import { cpeHost, welcomeUrl } from './paths.ts';
 import type { LiveSession } from './schedule.ts';
@@ -32,6 +33,8 @@ export type Line = string | { readonly href: string; readonly label?: string; re
 /** One email, written once. The React Email template turns its lines into the HTML and the text part. */
 export interface Letter {
   readonly to: string | readonly string[];
+  /** One more address that gets a copy, which the recipient chose. */
+  readonly cc?: string;
   readonly subject: string;
   readonly lines: readonly Line[];
   /** The sender's display name, when a host sends it. The address is always the club's. */
@@ -180,6 +183,23 @@ export function replyLetter(to: Subscriber, reply: { title: string; by: string; 
       { href: reply.url, label: 'Read the reply' },
       "You're getting this because you wrote that post or replied to it. You'll hear about it at most once every six hours, however busy it gets.",
     ],
+  };
+}
+
+/**
+ * A letter CPE wrote for one of its members, in the club's template and with the club's greeting. CPE's lines are links
+ * it built or plain text, as the club's own are. A copy to the member's own address is dropped. On the CPE list it
+ * carries the one-click stop, and then never a copy: that stop is the member's own.
+ */
+export function cpeLetter(to: Subscriber, letter: CpeLetter, settingsUrl: string): Letter {
+  const cc = !letter.list && letter.cc && letter.cc.toLowerCase() !== to.email.toLowerCase() ? letter.cc : undefined;
+  return {
+    to: to.email,
+    subject: flat(letter.subject),
+    lines: [hi(to.name), ...letter.lines],
+    ...(cc && { cc }),
+    ...(letter.attachments?.length && { attachments: letter.attachments }),
+    ...(letter.list && { unsubscribe: unsubscribeUrl(settingsUrl, to, letter.list) }),
   };
 }
 

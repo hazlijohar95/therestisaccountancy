@@ -31,6 +31,8 @@ export interface Certificate {
   tags: TagMinutes;
   /** The MIA membership number printed on it, as the profile held it when issued. */
   miaNumber: string | null;
+  /** The member's firm printed on it, as their settings held it when issued. */
+  company: string | null;
 }
 
 /** A listener's evidence for the version of a course they are on. */
@@ -66,6 +68,19 @@ export interface LoggedEntry {
   source: "self-reported" | "unverified";
 }
 
+/** The member's own choices that are not MIA's business: what is printed on certificates and who gets a copy of their CPE emails. */
+export interface Settings {
+  /** Printed on certificates issued from now on and on emailed reports. */
+  readonly company: string | null;
+  /** One address that receives a copy of every certificate and report emailed to the member, such as their firm's CPE admin. */
+  readonly cc: string | null;
+}
+
+export const defaultSettings: Settings = { company: null, cc: null };
+
+/** One email address, and nothing that could name a second recipient or reach a mail header. */
+export const isEmailAddress = (text: string): boolean => text.length <= 254 && /^[^\s@,;<>"]+@[^\s@,;<>".]+(?:\.[^\s@,;<>".]+)+$/.test(text);
+
 export interface AppState {
   learner: string;
   progress: Readonly<Record<string, CourseProgress>>;
@@ -74,9 +89,12 @@ export interface AppState {
   logged: readonly LoggedEntry[];
   /** Ids of certificates and logged entries the member has ticked as entered in the MIA portal. */
   declared: readonly string[];
+  /** Ids of the courses the member saved for later, most recent first. */
+  saved: readonly string[];
+  settings: Settings;
 }
 
-export const emptyState: AppState = { learner: "", progress: {}, certificates: [], profile: defaultProfile, logged: [], declared: [] };
+export const emptyState: AppState = { learner: "", progress: {}, certificates: [], profile: defaultProfile, logged: [], declared: [], saved: [], settings: defaultSettings };
 
 const blank: CourseProgress = { version: 0, ranges: [], position: 0, checkpoints: [], attempts: [] };
 

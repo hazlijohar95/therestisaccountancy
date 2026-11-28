@@ -4,14 +4,16 @@ import { api } from "../api.ts";
 import { Arrow, Close, Plus } from "../components/Icons.tsx";
 import type { StudioCourse, StudioVersion } from "../domain/api.ts";
 import { mytDate } from "../domain/calendar.ts";
-import { fields, formatHours, formatTime, playable } from "../domain/courses.ts";
+import { fields, formatHours, formatTime, playable, resolvePresenters } from "../domain/courses.ts";
 import { defaultTag, isTag, tagNames, tags } from "../domain/subjects.ts";
-import type { Checkpoint, CourseScript, Question, Show } from "../domain/types.ts";
+import type { Checkpoint, CourseScript, Presenter, Question, Show } from "../domain/types.ts";
 import { CourseView } from "../pages/CoursePage.tsx";
 import { Link, navigate } from "../router.tsx";
 import { useSession } from "../state.tsx";
 import { measure, upload } from "./media.ts";
 import "./studio.css";
+import { RowTools, TextField, move } from "./fields.tsx";
+import { PresenterAdmin, PresenterPicker } from "./Presenters.tsx";
 import { TimingEditor } from "./TimingEditor.tsx";
 
 const LEVELS = ["Basic", "Intermediate", "Advanced"] as const;
@@ -60,7 +62,7 @@ function useLoad<T>(load: () => Promise<T>, key: string): [T | null, string | nu
 }
 
 function StudioHome() {
-  const [index, error] = useLoad(() => api("GET /api/studio"), "index");
+  const [index, error, setIndex] = useLoad(() => api("GET /api/studio"), "index");
   if (error) return <p className="notice">{error}</p>;
   if (!index) return <div className="page" aria-busy="true" />;
   return (
@@ -94,7 +96,37 @@ function StudioHome() {
           </li>
         ))}
       </ul>
+      <PresenterAdmin presenters={index.presenters} onSaved={setIndex} />
+      <ReminderRunner />
     </div>
+  );
+}
+
+/** Sends the deadline reminders still due for the latest occasion: the way to finish a scheduled run that failed for some members. */
+function ReminderRunner() {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+  const run = async () => {
+    setBusy(true);
+    try {
+      const { occasion, outcomes } = await api("POST /api/studio/reminders", {});
+      const counts = Object.entries(outcomes).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`);
+      setResult(occasion ? `For ${occasion}: ${counts.join(", ") || "no members on the roster"}.` : "No reminder is due before 1 October.");
+    } catch (e) {
+      setResult(e instanceof Error ? e.message : "The run did not finish.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="studio-section" data-test="reminders">
+      <h2 className="label">Deadline reminders</h2>
+      <p className="muted">They go out on 1 October, 1 December and 15 December. Sending now reaches only members the last run missed for the latest of those days.</p>
+      <Button className="pill" onClick={run} disabled={busy} data-test="send-reminders">
+        {busy ? "Sending…" : "Send due reminders"}
+      </Button>
+      {result && <p className="muted" role="status">{result}</p>}
+    </section>
   );
 }
 
@@ -108,6 +140,8 @@ const blankScript = (show: Show | undefined): CourseScript => ({
   credits: 1,
   motif: "ledger",
   published: mytDate(new Date()),
+  presenters: [],
+  prerequisites: [],
   objectives: [],
   glossary: [],
   segments: [],
@@ -137,7 +171,7 @@ function NewCourse() {
       <p className="eyebrow">Studio · New course</p>
       <h1 className="pagetitle">New course</h1>
       <TextField label="Course id (in its address, can’t change later)" value={script.id} onChange={(id) => setScript({ ...script, id })} test="course-id" placeholder="lease-accounting-basics" />
-      <Details script={script} shows={index.shows} onChange={setScript} />
+      <Details script={script} shows={index.shows} presenters={index.presenters} onChange={setScript} />
       {error && <p className="notice" role="alert">{error}</p>}
       <Button className="pill pill--cpe" onClick={create} data-test="create-course">
         Create draft <Arrow />
@@ -148,6 +182,7 @@ function NewCourse() {
 
 function CourseEditor({ id }: { id: string }) {
   const [view, error, setView] = useLoad(() => api("GET /api/studio/courses/:id", { params: { id } }), id);
+  const [index, indexError] = useLoad(() => api("GET /api/studio"), `index:${id}`);
   const [script, setScript] = useState<CourseScript | null>(null);
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
@@ -158,8 +193,8 @@ function CourseEditor({ id }: { id: string }) {
     if (view?.draft && !dirty) setScript(view.draft.script);
   }, [view, dirty]);
 
-  if (error) return <p className="notice">{error}</p>;
-  if (!view) return <div className="page" aria-busy="true" />;
+  if (error ?? indexError) return <p className="notice">{error ?? indexError}</p>;
+  if (!view || !index) return <div className="page" aria-busy="true" />;
 
   const run = async (task: () => Promise<StudioCourse | void>, done?: string) => {
     setStatus(null);
@@ -215,7 +250,7 @@ function CourseEditor({ id }: { id: string }) {
 
   const previewCourse =
     draft.audio && draft.timing && draft.timing.segments.length === draft.script.segments.length
-      ? playable(draft.script, draft.version, view.shows.find((s) => s.id === draft.script.showId) ?? view.shows[0]!, draft.audio, draft.timing)
+      ? playable(draft.script, draft.version, view.shows.find((s) => s.id === draft.script.showId) ?? view.shows[0]!, draft.audio, draft.timing, { presenters: resolvePresenters(draft.script.presenters, index.presenters), rating: null })
       : null;
 
   return (
@@ -263,7 +298,11 @@ function CourseEditor({ id }: { id: string }) {
       ) : (
         <>
           <Section title="Details">
-            <Details script={script} shows={view.shows} onChange={edit} />
+            <Details script={script} shows={view.shows} presenters={index.presenters} onChange={edit} />
+          </Section>
+          <Section title="Prerequisites">
+            <p className="muted">What a listener should know first. Leave it empty and the course page says none.</p>
+            <StringList items={script.prerequisites} onChange={(prerequisites) => edit({ ...script, prerequisites })} add="Add a prerequisite" test="prerequisite" />
           </Section>
           <Section title="You’ll learn to">
             <StringList items={script.objectives} onChange={(objectives) => edit({ ...script, objectives })} add="Add an objective" test="objective" />
@@ -358,19 +397,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function TextField({ label, value, onChange, test, placeholder, long = false }: { label: string; value: string; onChange: (v: string) => void; test?: string; placeholder?: string; long?: boolean }) {
-  return (
-    <label className="field">
-      <span className="label">{label}</span>
-      {long ? (
-        <textarea className="input studio-textarea" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} data-test={test} />
-      ) : (
-        <input className="input" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} data-test={test} />
-      )}
-    </label>
-  );
-}
-
 function Choice<T extends string | number>({ label, value, options, onChange, show = String }: { label: string; value: T; options: readonly T[]; onChange: (v: T) => void; show?: (v: T) => string }) {
   return (
     <label className="field">
@@ -386,12 +412,15 @@ function Choice<T extends string | number>({ label, value, options, onChange, sh
   );
 }
 
-function Details({ script, shows, onChange }: { script: CourseScript; shows: readonly Show[]; onChange: (s: CourseScript) => void }) {
+function Details({ script, shows, presenters, onChange }: { script: CourseScript; shows: readonly Show[]; presenters: readonly Presenter[]; onChange: (s: CourseScript) => void }) {
   const showIds = shows.map((s) => s.id);
   return (
     <div className="studio-grid">
       <TextField label="Title" value={script.title} onChange={(title) => onChange({ ...script, title })} test="title" />
       <Choice label="Show" value={script.showId} options={showIds} onChange={(showId) => onChange({ ...script, showId })} show={(id) => shows.find((s) => s.id === id)?.title ?? id} />
+      <div className="studio-wide">
+        <PresenterPicker chosen={script.presenters} presenters={presenters} onChange={(slugs) => onChange({ ...script, presenters: slugs })} />
+      </div>
       <div className="studio-wide">
         <TextField label="One-line summary" value={script.dek} onChange={(dek) => onChange({ ...script, dek })} test="dek" />
       </div>
@@ -404,31 +433,6 @@ function Details({ script, shows, onChange }: { script: CourseScript; shows: rea
         <input className="input" type="date" value={script.published} onChange={(e) => onChange({ ...script, published: e.target.value })} />
       </label>
     </div>
-  );
-}
-
-/** Moves item i by d places, for the ↑ and ↓ buttons. */
-const move = <T,>(xs: readonly T[], i: number, d: number): T[] => {
-  const j = i + d;
-  if (j < 0 || j >= xs.length) return [...xs];
-  const out = [...xs];
-  [out[i], out[j]] = [out[j]!, out[i]!];
-  return out;
-};
-
-function RowTools({ i, n, onMove, onRemove, label }: { i: number; n: number; onMove: (d: number) => void; onRemove: () => void; label: string }) {
-  return (
-    <span className="row studio-tools">
-      <Button className="textbtn" onClick={() => onMove(-1)} disabled={i === 0} aria-label={`Move ${label} up`}>
-        ↑
-      </Button>
-      <Button className="textbtn" onClick={() => onMove(1)} disabled={i === n - 1} aria-label={`Move ${label} down`}>
-        ↓
-      </Button>
-      <Button className="ghost-icon ghost-icon--sm" onClick={onRemove} aria-label={`Remove ${label}`}>
-        <Close width={16} height={16} />
-      </Button>
-    </span>
   );
 }
 

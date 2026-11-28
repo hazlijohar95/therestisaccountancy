@@ -1,7 +1,7 @@
 import type { AppState, Certificate, CourseProgress } from "./progress.ts";
 import type { Range } from "./rules.ts";
 import type { TagMinutes } from "./subjects.ts";
-import type { Audio, Course, CourseScript, Field, Level, PublicQuestion, Show, Timing } from "./types.ts";
+import type { Audio, Course, CourseScript, Field, Level, Presenter, PublicQuestion, Rating, Show, Timing } from "./types.ts";
 
 /** The contract between the app and the CPE Worker. Every response is JSON in one of these shapes. */
 
@@ -19,8 +19,36 @@ export type Session =
 
 export interface Catalogue {
   shows: Show[];
+  presenters: Presenter[];
   courses: Course[];
 }
+
+/** One member's rating of a course, as others see it: first name and last initial only. */
+export interface Review {
+  readonly stars: 1 | 2 | 3 | 4 | 5;
+  readonly comment: string;
+  readonly by: string;
+  readonly at: string;
+}
+
+export interface Ratings {
+  readonly rating: Rating | null;
+  /** Reviews with a comment, newest first. */
+  readonly reviews: readonly Review[];
+  /** The signed-in member's own rating, or null. */
+  readonly mine: Review | null;
+  /** Whether the signed-in member may rate: only a member who holds the course's certificate. */
+  readonly canRate: boolean;
+}
+
+/** A run of the deadline reminders: the occasion it was for, or null before 1 October, and how each member came out. */
+export interface ReminderRun {
+  readonly occasion: string | null;
+  readonly outcomes: Readonly<Record<string, number>>;
+}
+
+/** What happened to an email the member asked for. `to` lists every address it went to, the copy included. */
+export type Emailed = { readonly sent: true; readonly to: readonly string[] } | { readonly sent: false };
 
 export interface HeardReport {
   courseId: string;
@@ -52,6 +80,7 @@ export interface Graded {
 /** The public confirmation of a certificate: enough to check it is genuine, nothing more. */
 export interface Verified {
   id: string;
+  courseId: string;
   name: string;
   title: string;
   field: Field;
@@ -94,6 +123,7 @@ export interface StudioVersion {
 export interface StudioIndex {
   courses: readonly { id: string; title: string; showId: string; versions: readonly { version: number; status: VersionStatus; updatedAt: string; publishedAt: string | null }[] }[];
   shows: Show[];
+  presenters: Presenter[];
   /** Whether automatic alignment is configured. Without it, timings are set by hand. */
   aligner: string | null;
 }

@@ -466,7 +466,7 @@ test('a paying member with no handle reads the members’ room, and claims a han
 });
 
 test('the club’s board moves into the members’ room; posts by removed members and deleted ones stay behind', async () => {
-  const w = world(SCHEMA_VERSION - 1);
+  const w = world(SCHEMA_VERSION - 2); // The schema before the board moved: the CPE reminders column came after it.
   const aina = await w.joined('Aina', 'aina@firm.my', 'aina');
   const abu = await w.joined('Abu', 'abu@firm.my', 'abu');
   const tan = await w.clubJoined('Tan', 'tan@practice.my');
@@ -523,7 +523,7 @@ test('a reply emails the post’s author and earlier repliers who can still open
   w.pay(abu.id, 'year');
   w.pay(siti.id, 'month');
   w.pay(quiet.id, 'year');
-  w.mailings.setPrefs(quiet.id, { replies: false, digest: false });
+  w.mailings.setPrefs(quiet.id, { replies: false, digest: false, cpe: true });
   const post = value(w.floor.post(aina.id, draft({ room: 'club', title: 'Fixed fees for audits' })));
   const reply = (memberId: number, body: string) => value(w.floor.reply(memberId, post.id, { body, correction: false }, SITE));
 
@@ -578,7 +578,7 @@ test('the Monday digest lists the week in rooms every club member opens, and goe
   );
   assert.equal(week.replies, 3, 'replies in the practitioners’ room are not counted');
 
-  for (const member of [aina, abu, social, lapsing]) w.mailings.setPrefs(member.id, { replies: true, digest: true });
+  for (const member of [aina, abu, social, lapsing]) w.mailings.setPrefs(member.id, { replies: true, digest: true, cpe: true });
   w.later(4 * DAY);
   assert.deepEqual(w.mailings.digestRecipients().map((r) => r.email), ['aina@firm.my', 'abu@firm.my'], 'not Sam, who never joined the club, nor Lim, past grace');
 });
