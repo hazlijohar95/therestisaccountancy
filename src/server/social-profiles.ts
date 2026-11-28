@@ -9,6 +9,7 @@ import { createSocialFloor, type PostCard } from './social-floor.ts';
 import { notify } from './social-notify.ts';
 import { createSocialProblems, type JudgmentRecord } from './social-problems.ts';
 import { createSocialShelf, type SavedItem, type ShelfItem } from './social-shelf.ts';
+import { clubClock, fromClubClock } from '../lib/club-time.ts';
 
 /** What a member writes about themselves. All of it is public. */
 export interface ProfileFields {
@@ -227,13 +228,10 @@ export interface ProfilePage {
 /** Sign-ups that never set a password are deleted after this long, and their handle is free again. */
 export const ABANDONED_AFTER_DAYS = 14;
 
-/** Malaysian time has no daylight saving. */
-const MYT_OFFSET_MS = 8 * 3_600_000;
-
 /** The moment the quarter that date falls in began, in Malaysia. Peer points count from here. */
 export function quarterStart(date: Date): Date {
-  const local = new Date(date.getTime() + MYT_OFFSET_MS);
-  return new Date(Date.UTC(local.getUTCFullYear(), Math.floor(local.getUTCMonth() / 3) * 3, 1) - MYT_OFFSET_MS);
+  const local = clubClock(date);
+  return fromClubClock(Date.UTC(local.getUTCFullYear(), Math.floor(local.getUTCMonth() / 3) * 3, 1));
 }
 
 const iso = (date: Date) => date.toISOString().replace(/\.\d{3}Z$/, 'Z');

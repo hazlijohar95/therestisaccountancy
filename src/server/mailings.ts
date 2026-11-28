@@ -1,6 +1,7 @@
 import { createBilling } from './billing.ts';
 import { STATUS_SQL } from './club.ts';
 import { integer, optionalText, text, type Db, type Row } from './db.ts';
+import { clubClock } from '../lib/club-time.ts';
 
 /** Someone an email goes to. */
 export interface Recipient {
@@ -31,7 +32,6 @@ export const inSettings = (list: List): list is keyof EmailPrefs => list === 're
 /** A member hears about replies to a post at most this often, however busy it gets. */
 export const REPLY_NOTICE_GAP_MS = 6 * 3_600_000;
 
-const MALAYSIA_MS = 8 * 3_600_000;
 const DAY_MS = 86_400_000;
 
 /**
@@ -59,7 +59,7 @@ export function onboardingStep(from: Date, sent: number, lastAt: Date | null, no
 
 /** The week a digest is due for: that Monday's date in Malaysia, from 8 am on. Null on any other day or hour. */
 export function digestWeek(at: Date): string | null {
-  const local = new Date(at.getTime() + MALAYSIA_MS);
+  const local = clubClock(at);
   return local.getUTCDay() === 1 && local.getUTCHours() >= 8 ? local.toISOString().slice(0, 10) : null;
 }
 

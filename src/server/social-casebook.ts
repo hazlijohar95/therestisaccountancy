@@ -22,6 +22,7 @@ import { attempt, integer, oneOf, optionalText, text, type Db, type Row } from '
 import { fail, ok, type Result } from './result.ts';
 import { notify } from './social-notify.ts';
 import { activeSql, authorOf, claimFacts, hasHandle, sealedSql, sealOf, type Author } from './social-profiles.ts';
+import { clubClock } from '../lib/club-time.ts';
 
 /*
  * The casebook: work logged by kind, industry, size band and year, never by client, and a colleague with the seal who
@@ -91,7 +92,7 @@ export type RoleRefusal = 'identifying' | 'years';
 
 const COSIGN_STATES = ['pending', 'signed', 'declined'] as const;
 const iso = (date: Date) => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
-const thisYear = (date: Date) => new Date(date.getTime() + 8 * 3_600_000).getUTCFullYear();
+const thisYear = (date: Date) => clubClock(date).getUTCFullYear();
 
 /** A co-sign counts while its co-signer is active and holds the seal now. */
 const COUNTED_COSIGN = (e: string) => `${e}.cosign = 'signed' AND ${e}.cosigner_id IS NOT NULL AND ${activeSql(`${e}.cosigner_id`)} AND ${sealedSql(`${e}.cosigner_id`)}`;

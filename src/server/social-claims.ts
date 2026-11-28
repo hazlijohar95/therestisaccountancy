@@ -18,6 +18,7 @@ import { attempt, count, integer, oneOf, optionalText, text, type Db, type Row }
 import type { Result } from './result.ts';
 import { notify } from './social-notify.ts';
 import { claimFacts, hasHandle, sealOf } from './social-profiles.ts';
+import { clubClock, fromClubClock } from '../lib/club-time.ts';
 
 /*
  * Ticks: social accounts a member proves, and claims about their credentials. The team checks accounts, bodies,
@@ -166,8 +167,6 @@ export interface Renewal {
 }
 
 const DAY_MS = 86_400_000;
-/** Malaysian time has no daylight saving, so a month there ends at a fixed offset from UTC. */
-const MYT_OFFSET_MS = 8 * 3_600_000;
 const WORK_EMAIL_DAYS = 7;
 /** One work-email link per claim in this window, so the form cannot flood someone else's inbox. */
 const WORK_EMAIL_GAP_MS = 10 * 60_000;
@@ -185,7 +184,7 @@ const newCode = () => `TRIA-${[...randomBytes(6)].map((byte) => CODE_ALPHABET[by
 export function lapsesAt(until: string): Date {
   const [year, month] = until.split('-').map(Number);
   if (!year || !month) throw new TypeError(`${until} is not a month`);
-  return new Date(Date.UTC(year, month, 1) - MYT_OFFSET_MS);
+  return fromClubClock(Date.UTC(year, month, 1));
 }
 
 /** Whole days left before a tick lapses, rounded up: 1 on its last day, 0 or less once it has lapsed. */
@@ -193,7 +192,7 @@ export const daysLeft = (until: string, now: Date) => Math.ceil((lapsesAt(until)
 
 /** The month a date falls in, in Malaysia, as YYYY-MM, moved on by some months. */
 export function monthOf(date: Date, plusMonths = 0): string {
-  const local = new Date(date.getTime() + MYT_OFFSET_MS);
+  const local = clubClock(date);
   const moved = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth() + plusMonths, 1));
   return `${moved.getUTCFullYear()}-${String(moved.getUTCMonth() + 1).padStart(2, '0')}`;
 }

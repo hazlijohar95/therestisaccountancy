@@ -8,7 +8,7 @@ import { action } from '../lib/action.server.ts';
 import { absolute } from '../lib/mail.server.ts';
 import { done, refused } from '../lib/outcome.ts';
 import { withStore } from '../lib/store.server.ts';
-import { malaysiaToday } from './admin.server.ts';
+import { clubDate } from '../../../src/lib/club-time.ts';
 
 const addRefusals: Record<AddRefusal, string> = {
   'too-soon': 'Booking closes two hours before a call, so the slot has to start later than that.',
@@ -30,7 +30,7 @@ export const adminCalls = createServerFn({ method: 'GET' }).handler(async () => 
       booking: s.state === 'booked' ? { name: s.booking.member.name, email: s.booking.member.email, topic: s.booking.topic, bookedAt: formatMoment(s.booking.bookedAt) } : null,
     })),
     lastLink: lastLink ?? '',
-    today: malaysiaToday(),
+    today: clubDate(new Date()),
     minutes: CALL_MINUTES,
   };
 });

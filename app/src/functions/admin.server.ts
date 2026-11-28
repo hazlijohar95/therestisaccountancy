@@ -6,9 +6,6 @@ import { formatDay } from '../../../src/lib/format.ts';
 import { pagingOf } from '../../../src/lib/paging.ts';
 import { absolute } from '../lib/mail.server.ts';
 
-/** Today's date in Malaysia, as a date input's min. */
-export const malaysiaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
-
 /** The page asked for, read as ?page= is everywhere else. */
 export const pagingFor = (page: number | undefined, size: number) => pagingOf(new URL(`http://admin/?page=${page ?? ''}`), size);
 

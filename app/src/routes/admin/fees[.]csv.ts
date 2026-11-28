@@ -3,9 +3,8 @@ import { FEE_FIGURES, feeChoices, feeFigures } from '../../../../src/data/fees.t
 import { csv } from '../../../../src/lib/csv.ts';
 import { admit, toClub } from '../../lib/access.server.ts';
 import { withStore } from '../../lib/store.server.ts';
+import { clubDate } from '../../../../src/lib/club-time.ts';
 
-/* The day only: the time adds nothing to a host's check and would make a row easier to tie to a person. */
-const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
 
 /** One year's answers as a spreadsheet, for a host to check or work with. ?edition=2026, or this year when left out. */
 export const Route = createFileRoute('/admin/fees.csv')({
@@ -22,7 +21,8 @@ export const Route = createFileRoute('/admin/fees.csv')({
         const rows = [
           ['Received', 'Stage', 'Years in practice', 'Team', 'State', 'Niche', 'Pricing', ...FEE_FIGURES.map((f) => `${feeFigures[f].label} (RM)`), 'Sure of their prices (1 to 5)'],
           ...answers.map((r) => [
-            day.format(new Date(r.createdAt)),
+            /* The day only: the time adds nothing to a host's check and would make a row easier to tie to a person. */
+            clubDate(new Date(r.createdAt)),
             feeChoices.stage.labelOf(r.stage),
             feeChoices.years.labelOf(r.years),
             feeChoices.team.labelOf(r.team),

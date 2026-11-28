@@ -1,4 +1,5 @@
 import { integer, text, type Db } from './db.ts';
+import { clubClock } from '../lib/club-time.ts';
 
 /**
  * What went wrong without anyone watching: an email, a payment check, a renewal, the hourly job, a document left in R2,
@@ -15,11 +16,10 @@ export interface Incident {
 
 /** `recordOnce` stays quiet this long after the last of its kind: a rerun of the same morning's job, not the next day's. */
 const ONCE_MS = 20 * 3_600_000;
-const MALAYSIA_MS = 8 * 3_600_000;
 const iso = (date: Date) => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 
 /** The daily summary goes out in the 9 am hour, Malaysia time. */
-export const summaryDue = (at: Date) => new Date(at.getTime() + MALAYSIA_MS).getUTCHours() === 9;
+export const summaryDue = (at: Date) => clubClock(at).getUTCHours() === 9;
 
 /** Failures kept for the admins' daily summary. */
 export function createIncidents(db: Db, now: () => Date = () => new Date()) {

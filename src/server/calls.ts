@@ -6,6 +6,7 @@ import type { Letter, Line } from './letters.ts';
 import type { Recipient } from './mailings.ts';
 import type { Result } from './result.ts';
 import { REMINDER_LEAD_MS } from './schedule.ts';
+import { clubDate } from '../lib/club-time.ts';
 
 /** Every state a slot can be in. Slot below holds what each one carries. */
 export const SLOT_STATES = ['open', 'booked', 'cancelled', 'over'] as const;
@@ -108,13 +109,11 @@ const toCall = (row: Row): Call => {
 
 const isUpcoming = (slot: Slot): slot is UpcomingSlot => slot.state === 'open' || slot.state === 'booked';
 
-const malaysianDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
-
 /** Slots grouped by their date in Malaysia, as YYYY-MM-DD, keeping their order. */
 export function byDay<T extends { readonly startsAt: string }>(slots: readonly T[]): { readonly date: string; readonly slots: readonly [T, ...T[]] }[] {
   const days: { date: string; slots: [T, ...T[]] }[] = [];
   for (const slot of slots) {
-    const date = malaysianDate.format(new Date(slot.startsAt));
+    const date = clubDate(new Date(slot.startsAt));
     const last = days.at(-1);
     if (last?.date === date) last.slots.push(slot);
     else days.push({ date, slots: [slot] });

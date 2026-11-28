@@ -9,7 +9,7 @@ import { action } from '../lib/action.server.ts';
 import { absolute } from '../lib/mail.server.ts';
 import { done, refused } from '../lib/outcome.ts';
 import { withStore } from '../lib/store.server.ts';
-import { malaysiaToday } from './admin.server.ts';
+import { clubDate } from '../../../src/lib/club-time.ts';
 
 /** The sessions on the calendar, with who is coming to each. */
 export const adminSessions = createServerFn({ method: 'GET' }).handler(async () => {
@@ -21,7 +21,7 @@ export const adminSessions = createServerFn({ method: 'GET' }).handler(async () 
     when: `${formatMoment(s.startsAt)} · ${s.minutes} min · ${s.kind}`,
     coming: attendees.length === 0 ? 'Nobody coming yet.' : `Coming: ${listOf(attendees.map((m) => m.name))}.`,
   }));
-  return { sessions, today: malaysiaToday(), kinds: SESSION_KINDS };
+  return { sessions, today: clubDate(new Date()), kinds: SESSION_KINDS };
 });
 
 const newSession = z.object({
