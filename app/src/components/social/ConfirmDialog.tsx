@@ -20,13 +20,13 @@ export function useConfirm({ title, body, confirm, onConfirm }: { title: string;
   return {
     open: () => dialog.current?.showModal(),
     dialog: (
-      <dialog className="modal card ask-dialog" ref={dialog} aria-labelledby={titleId}>
+      <dialog className="modal card ask-dialog" ref={dialog} aria-labelledby={titleId} onCancel={(event) => busy && event.preventDefault()}>
         <h2 className="head" id={titleId}>
           {title}
         </h2>
         <p>{body}</p>
         <div className="actions">
-          <button className="btn sm ghost" type="button" onClick={() => dialog.current?.close()}>
+          <button className="btn sm ghost" type="button" onClick={() => dialog.current?.close()} disabled={busy}>
             Cancel
           </button>
           <button className="btn sm danger" type="button" onClick={run} disabled={busy}>

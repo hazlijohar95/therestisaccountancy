@@ -261,7 +261,6 @@ function EditPost({ post }: { post: Post }) {
   );
 }
 
-/** The post at the head of its thread, with Edit, Delete and Report in its menu for whoever may use them. */
 function ThreadPost({ post, viewer, signedIn }: { post: Post; viewer: Viewer; signedIn: boolean }) {
   const search = Route.useSearch();
   const navigate = useNavigate();

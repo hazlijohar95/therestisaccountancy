@@ -30,8 +30,9 @@ export function Menu({ label, summary, className, children }: { label?: string; 
       details.querySelector('summary')?.focus();
       close();
     };
+    /* Only focus that lands somewhere else closes it. A click on an item that takes no focus (Safari) blurs to nothing, and must still reach the item. */
     const left = (event: FocusEvent) => {
-      if (!(event.relatedTarget instanceof Node && details.contains(event.relatedTarget))) close();
+      if (event.relatedTarget instanceof Node && !details.contains(event.relatedTarget)) close();
     };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
@@ -66,7 +67,6 @@ export function Menu({ label, summary, className, children }: { label?: string; 
   );
 }
 
-/** A menu item drawn with its icon. */
 export function MenuButton({ icon, onClick, danger = false, children }: { icon: string; onClick: () => void; danger?: boolean; children: ReactNode }) {
   return (
     <button className={danger ? 'menu-item danger' : 'menu-item'} type="button" onClick={onClick}>

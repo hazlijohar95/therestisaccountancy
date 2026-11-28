@@ -55,7 +55,7 @@ export function MembersLayout({ member, children }: { member: { email: string; r
           </form>
         </div>
       </header>
-      <main id="main">{children}</main>
+      <main id="main" tabIndex={-1}>{children}</main>
       <footer className={`wrap small ${s.foot}`}>
         <a href="/">Public site</a>
         <span>{member ? `Signed in as ${member.email}` : ''}</span>

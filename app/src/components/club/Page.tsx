@@ -9,7 +9,7 @@ export function Page({ children, signup = true }: { children: ReactNode; signup?
   return (
     <>
       <Bar pathname={pathname} />
-      <main id="main">{children}</main>
+      <main id="main" tabIndex={-1}>{children}</main>
       <Footer signup={signup} />
     </>
   );

@@ -281,7 +281,6 @@ function Floor() {
   );
 }
 
-/** A post on the Floor, with Report in its menu for a signed-in reader who did not write it. */
 function FeedPost({ post, signedIn }: { post: PostCardData; signedIn: boolean }) {
   const report = useReport({ target: 'post', id: post.id, about: `“${post.title}”` });
   const canReport = signedIn && !post.mine;
