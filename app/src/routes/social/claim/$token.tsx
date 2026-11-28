@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { SocialLink } from '../../../components/social/SocialLink.tsx';
 import { z } from 'zod';
+import { site } from '../../../../../src/data/site.ts';
 import { listOf } from '../../../../../src/lib/format.ts';
 import { pageStatus } from '../../../components/social/status.ts';
 import { useAction } from '../../../components/useAction.ts';
@@ -64,7 +65,7 @@ function Claim() {
       <div className="page narrow">
         <div className="card empty">
           <h1 className="head">This invite has been used or withdrawn.</h1>
-          <p>If you were sent it and it never worked, write to the team, or ask to join and the team reads your request.</p>
+          <p>If you were sent it and it never worked, email {site.inbox}, or ask to join and the team reads your request.</p>
           <div className="actions">
             <SocialLink className="btn sm" to="/social/request">
               Request to join
@@ -117,12 +118,12 @@ function Claim() {
               <b>Delete this nomination?</b> We won’t invite you again.
             </p>
             <div className="confirm-actions">
-              <button className="btn sm danger" type="button" onClick={declineIt} autoFocus>
-                Delete nomination
-              </button>
-              <SocialLink className="btn sm ghost" {...here} search={{}}>
+              <SocialLink className="btn sm ghost" {...here} search={{}} autoFocus>
                 Keep it
               </SocialLink>
+              <button className="btn sm danger" type="button" onClick={declineIt}>
+                Delete nomination
+              </button>
             </div>
           </div>
         ) : (
@@ -145,7 +146,7 @@ function Claim() {
             </SocialLink>
           </div>
         )}
-        {signedIn && !hasProfile && <p className="small">Pick your handle, then open this link again to claim the invite.</p>}
+        {signedIn && !hasProfile && <p className="small">Claim your handle, then open this link again to claim the invite.</p>}
         {!signedIn && <p className="small">You join with your name and email. We never see your {invitation.platform} password.</p>}
       </section>
     </div>

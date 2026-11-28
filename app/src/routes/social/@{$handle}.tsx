@@ -1,13 +1,16 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
+import { z } from 'zod';
 import { SocialLink } from '../../components/social/SocialLink.tsx';
 import { useRef, useState, type FormEvent } from 'react';
 import { SERVICES, SHELF_KINDS, SHELF_LIMITS, TICK_SOURCES, VOUCHES_TO_TICK, type TickSource } from '../../../../src/data/social.ts';
 import { Avatar } from '../../components/social/Avatar.tsx';
-import { Flair } from '../../components/social/Flair.tsx';
+import { trackNames } from '../../../../src/data/social.ts';
+import { CopyLinkItem } from '../../components/social/CopyLinkItem.tsx';
+import { Menu } from '../../components/social/Menu.tsx';
 import { useSignInHref } from '../../components/social/here.ts';
 import { NoticeLine, NoticeProvider, useSay } from '../../components/social/Notice.tsx';
 import { PostCard } from '../../components/social/PostCard.tsx';
-import { ReportDialog } from '../../components/social/ReportDialog.tsx';
+import { useReport } from '../../components/social/ReportDialog.tsx';
 import { Tick } from '../../components/social/Tick.tsx';
 import { FieldError } from '../../components/FieldError.tsx';
 import { useAction } from '../../components/useAction.ts';
@@ -16,14 +19,24 @@ import { addShelfItem, removeShelfItem, saveItem, unsaveItem } from '../../funct
 import { socialHref } from '../../lib/links.ts';
 import { socialTitle } from '../../lib/title.ts';
 
+/** The parts of a profile, each its own tab. Credentials lead: they are why anyone reads a profile here. */
+const TABS = [
+  { id: 'credentials', label: 'Credentials' },
+  { id: 'posts', label: 'Posts' },
+  { id: 'casebook', label: 'Casebook' },
+  { id: 'shelf', label: 'Shelf' },
+  { id: 'saved', label: 'Saved' },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
+
 export const Route = createFileRoute('/social/@{$handle}')({
+  validateSearch: z.object({ tab: z.enum(TABS.map((t) => t.id)).optional().catch(undefined) }),
   loader: async ({ params }) => {
     const page = await profilePage({ data: params.handle });
     if (!page) throw notFound();
     if (page.profile.handle !== params.handle) throw redirect({ to: '/social/@{$handle}', params: { handle: page.profile.handle } });
     return page;
   },
-  staticData: { section: 'list' },
   head: ({ loaderData }) => ({
     meta: [
       ...socialTitle(loaderData ? `${loaderData.profile.name} (@${loaderData.profile.handle})` : 'Not found'),
@@ -41,7 +54,7 @@ function Missing() {
   return (
     <div className="page">
       <div className="card empty">
-        <h1 className="head">Not on the List.</h1>
+        <h1 className="head">No one here goes by @{handle}.</h1>
         <p>No one here goes by @{handle}.</p>
         <SocialLink className="btn sm" to="/social/list">
           See The List
@@ -57,7 +70,10 @@ const level = (n: number) => (n === 0 ? 0 : n <= 1 ? 1 : n <= 3 ? 2 : n <= 5 ? 3
 
 function Profile() {
   const page = Route.useLoaderData();
-  const { profile, own, counts, invitedBy, signedIn } = page;
+  const { profile, own, counts, invitedBy, signedIn, accounts } = page;
+  const tabs = TABS.filter((t) => t.id !== 'saved' || own);
+  const tab: Tab = tabs.find((t) => t.id === Route.useSearch().tab)?.id ?? 'credentials';
+  const facts = [trackNames[profile.track], profile.sector, profile.city, profile.jurisdictions.join(' · ')].filter(Boolean);
   return (
     <div className="page profile">
       <div>
@@ -65,38 +81,63 @@ function Profile() {
           <section className="hero card" aria-labelledby="name">
             <div className="cover" />
             <div className="inner">
-              <Avatar name={profile.name} track={profile.track} sealed={profile.sealed} size="lg" />
+              <div className="hero-top">
+                <Avatar name={profile.name} track={profile.track} sealed={profile.sealed} size="lg" />
+                <div className="actions">
+                  {own ? (
+                    <SocialLink className="btn sm ghost" to="/social/edit">
+                      Edit profile
+                    </SocialLink>
+                  ) : signedIn ? (
+                    <FollowButton handle={profile.handle} name={profile.name} following={page.following} />
+                  ) : (
+                    <SignInToFollow />
+                  )}
+                  <ProfileMenu page={page} />
+                </div>
+              </div>
               <h1 className="display" id="name">
                 {profile.name}
                 {profile.sealed && (
-                  <svg className="seal" role="img" aria-label="Ticked">
+                  <svg className="seal" role="img" aria-label="Has the seal">
                     <use href="#seal" />
                   </svg>
                 )}
               </h1>
               <span className="handle">@{profile.handle}</span>
               {profile.headline ? <p className="headline">{profile.headline}</p> : own && <p className="headline small">Add a headline. One line on what you post about.</p>}
-              <div className="traits">
-                <Flair track={profile.track} />
-                {profile.sector && <span className="tag">{profile.sector}</span>}
-                {profile.jurisdictions.map((j) => (
-                  <span key={j} className="jur">
-                    {j}
-                  </span>
+              <p className="hero-facts">
+                {facts.map((fact) => (
+                  <span key={fact}>{fact}</span>
                 ))}
-                {profile.city && <span className="tag">{profile.city}</span>}
-                {profile.topics.map((t) => (
-                  <span key={t} className="tag">
-                    {t}
-                  </span>
-                ))}
-              </div>
+              </p>
+              {accounts.length > 0 && (
+                <ul className="links">
+                  {accounts.map((a) => (
+                    <li key={a.id}>
+                      <Tick source="account" state="ticked" />
+                      <a href={a.url} rel="noopener noreferrer me">
+                        {a.platform} · @{a.handle}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {profile.topics.length > 0 && (
+                <div className="traits">
+                  {profile.topics.map((t) => (
+                    <span key={t} className="tag">
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              )}
               <p className="counts">
                 <span>
-                  <b>{plural(counts.followers, 'follower', 'followers')}</b>
+                  <b>{counts.followers}</b> {counts.followers === 1 ? 'follower' : 'followers'}
                 </span>
                 <span>
-                  Following <b>{counts.following}</b>
+                  <b>{counts.following}</b> following
                 </span>
                 {invitedBy && (
                   <span>
@@ -107,83 +148,110 @@ function Profile() {
                   </span>
                 )}
               </p>
-              <div className="actions">
-                {own ? (
-                  <>
-                    <SocialLink className="btn sm" to="/social/edit">
-                      <svg aria-hidden="true">
-                        <use href="#i-edit" />
-                      </svg>
-                      Edit profile
-                    </SocialLink>
-                    {profile.sealed && (
-                      <SocialLink className="btn sm ghost" to="/social/badge">
-                        Get your badge
-                      </SocialLink>
-                    )}
-                    <SocialLink className="btn sm ghost" to="/social/invites">
-                      Invites
-                    </SocialLink>
-                    <a className="btn sm ghost" href={socialHref('/casebook/new')}>
-                      <svg aria-hidden="true">
-                        <use href="#i-plus" />
-                      </svg>
-                      Add to casebook
-                    </a>
-                  </>
-                ) : signedIn ? (
-                  <FollowButton handle={profile.handle} name={profile.name} following={page.following} />
-                ) : (
-                  <SignInToFollow />
-                )}
-                {signedIn && !own && <ReportDialog target="profile" handle={profile.handle} about={`@${profile.handle}`} className="btn sm ghost" />}
-              </div>
               <NoticeLine />
             </div>
+            <nav className="tabs profile-tabs" aria-label="Profile">
+              {tabs.map((t) => (
+                <SocialLink key={t.id} className="tab" to="/social/@{$handle}" params={{ handle: profile.handle }} search={t.id === 'credentials' ? {} : { tab: t.id }} current={t.id === tab} resetScroll={false}>
+                  {t.label}
+                </SocialLink>
+              ))}
+            </nav>
           </section>
         </NoticeProvider>
 
-        <NoticeProvider>
-          <Claims page={page} />
-        </NoticeProvider>
-        <Casebook page={page} />
-        {own && (
+        {tab === 'credentials' && (
+          <NoticeProvider>
+            <Claims page={page} />
+          </NoticeProvider>
+        )}
+        {tab === 'casebook' && <Casebook page={page} />}
+        {tab === 'saved' && own && (
           <NoticeProvider>
             <Saved page={page} />
           </NoticeProvider>
         )}
-        <NoticeProvider>
-          <Shelf page={page} />
-        </NoticeProvider>
-        <NoticeProvider>
-          <section className="section card" aria-labelledby="posts-title">
-            <header>
-              <h2 className="head" id="posts-title">
-                Recent posts
+        {tab === 'shelf' && (
+          <NoticeProvider>
+            <Shelf page={page} />
+          </NoticeProvider>
+        )}
+        {tab === 'posts' && (
+          <NoticeProvider>
+            <section className="section card" aria-labelledby="posts-title">
+              <h2 className="sr-only" id="posts-title">
+                Posts
               </h2>
-            </header>
-            <NoticeLine />
-            {page.posts.length ? (
-              <div className="recent">
-                {page.posts.map((post) => (
-                  <PostCard key={post.id} post={post} signedIn={signedIn} />
-                ))}
-              </div>
-            ) : (
-              <div className="empty">
-                <p>{own ? 'You have not posted yet.' : 'No posts yet.'}</p>
-                {own && (
-                  <SocialLink className="btn sm" to="/social">
-                    Ask the Floor
-                  </SocialLink>
-                )}
-              </div>
-            )}
-          </section>
-        </NoticeProvider>
+              <NoticeLine />
+              {page.posts.length ? (
+                <div className="feed flush">
+                  {page.posts.map((post) => (
+                    <PostCard key={post.id} post={post} signedIn={signedIn} />
+                  ))}
+                </div>
+              ) : (
+                <div className="empty">
+                  <p>{own ? 'You have not posted yet.' : 'No posts yet.'}</p>
+                  {own && (
+                    <SocialLink className="btn sm" to="/social">
+                      Ask the Floor
+                    </SocialLink>
+                  )}
+                </div>
+              )}
+            </section>
+          </NoticeProvider>
+        )}
       </div>
       <Side page={page} />
     </div>
+  );
+}
+
+/** The ⋯ beside Follow: Copy link and Report for a visitor; the owner's other tools for the owner. */
+function ProfileMenu({ page }: { page: Page }) {
+  const { profile, own, signedIn } = page;
+  const report = useReport({ target: 'profile', handle: profile.handle, about: `@${profile.handle}` });
+  const canReport = signedIn && !own;
+  return (
+    <>
+      <Menu label={own ? 'More for your profile' : `More for @${profile.handle}`} className="hero-menu">
+        <CopyLinkItem path={`/@${profile.handle}`} />
+        {own && (
+          <>
+            {profile.sealed && (
+              <SocialLink className="menu-item" to="/social/badge">
+                <svg aria-hidden="true">
+                  <use href="#tk" />
+                </svg>
+                Get your badge
+              </SocialLink>
+            )}
+            <SocialLink className="menu-item" to="/social/invites">
+              <svg aria-hidden="true">
+                <use href="#i-plus" />
+              </svg>
+              Invites
+            </SocialLink>
+            <a className="menu-item" href={socialHref('/casebook/new')}>
+              <svg aria-hidden="true">
+                <use href="#i-file" />
+              </svg>
+              Add to casebook
+            </a>
+          </>
+        )}
+        {canReport && (
+          <button className="menu-item" type="button" onClick={report.open}>
+            <svg aria-hidden="true">
+              <use href="#i-flag" />
+            </svg>
+            Report
+          </button>
+        )}
+      </Menu>
+      {canReport && report.dialog}
+    </>
   );
 }
 
@@ -226,7 +294,7 @@ function Claims({ page }: { page: Page }) {
     <section className="section card" aria-labelledby="claims-title">
       <header>
         <h2 className="head" id="claims-title">
-          Ticked claims
+          Credentials
         </h2>
         <span className="small">
           <SocialLink to="/social/ticks">What a tick means</SocialLink>
@@ -247,15 +315,18 @@ function Claims({ page }: { page: Page }) {
           <>
             <table className="claims">
               <caption className="sr-only">Claims about {profile.name}, and how each was checked</caption>
+              <thead className="sr-only">
+                <tr><th scope="col">Tick</th><th scope="col">Claim</th><th scope="col">How it was checked</th><th scope="col">Status</th></tr>
+              </thead>
               <tbody>
                 {accounts.map((a) => (
                   <tr key={`a${a.id}`} data-state="ticked">
                     <td>
                       <Tick source="account" state="ticked" />
                     </td>
-                    <td className="what">
+                    <th scope="row" className="what">
                       {a.platform} · @{a.handle}
-                    </td>
+                    </th>
                     <td className="src">{TICK_SOURCES.account.name}</td>
                     <td className="when">Proven</td>
                   </tr>
@@ -265,7 +336,7 @@ function Claims({ page }: { page: Page }) {
                     <td>
                       <Tick source={c.source} state={c.tick} vouches={c.vouches} />
                     </td>
-                    <td className="what">{c.label}</td>
+                    <th scope="row" className="what">{c.label}</th>
                     <td className="src">
                       {TICK_SOURCES[c.source].name}
                       {c.kind === 'experience' && c.vouches > 0 && ` · ${c.vouches}`}
@@ -276,7 +347,7 @@ function Claims({ page }: { page: Page }) {
                         <>
                           <br />
                           <span className="due-chip">
-                            Renews in {c.due} {c.due === 1 ? 'day' : 'days'}
+                            Lapses in {c.due} {c.due === 1 ? 'day' : 'days'}
                           </span>
                         </>
                       )}
@@ -303,11 +374,15 @@ function Claims({ page }: { page: Page }) {
           </>
         )}
       </div>
-      {own && (
-        <p className="small">
-          Self-declared claims are ticked once {VOUCHES_TO_TICK} members with the seal vouch for them. <a href={socialHref('/verify')}>Add or renew claims</a>.
-        </p>
-      )}
+      <p className="small">
+        Ticks confirm credentials. They never vouch for advice. A tick lapses unless you renew it, and a lapsed one is struck through.
+        {own && (
+          <>
+            {' '}
+            Self-declared claims are ticked once {VOUCHES_TO_TICK} members with the seal vouch for them. <a href={socialHref('/verify')}>Add or renew claims</a>.
+          </>
+        )}
+      </p>
     </section>
   );
 }
@@ -637,7 +712,7 @@ function AddToShelf() {
         </svg>{' '}
         Add to your shelf
       </summary>
-      <form method="POST" onSubmit={submit} noValidate>
+      <form method="POST" ref={add.form} onSubmit={submit} noValidate>
         {failure && (
           <p className="error" role="alert">
             {failure}
@@ -678,7 +753,7 @@ function AddToShelf() {
 }
 
 function Side({ page }: { page: Page }) {
-  const { checklist, record, accounts, own } = page;
+  const { checklist, record, own } = page;
   const steps = checklist
     ? [
         { label: 'Get ticked', done: checklist.ticked, href: socialHref('/verify') },
@@ -764,26 +839,6 @@ function Side({ page }: { page: Page }) {
         <a className="small" href={socialHref('/problems')}>
           {own && !record.answers ? 'Answer this week’s problem' : 'Open problems'}
         </a>
-      </div>
-      <div className="card">
-        <p className="kicker">Find them on</p>
-        <ul className="links">
-          {accounts.length === 0 && <li>No accounts proven yet.</li>}
-          {accounts.map((a) => (
-            <li key={a.id}>
-              <Tick source="account" state="ticked" />
-              <a href={a.url} rel="noopener noreferrer me">
-                {a.platform} · @{a.handle}
-              </a>
-              <span className="pixel">proven</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="card disclaim">
-        <p className="kicker">Read this</p>
-        <p>Ticks confirm credentials. They never vouch for advice.</p>
-        <p>Every tick is re-checked each year. A lapsed one is struck in red.</p>
       </div>
     </aside>
   );

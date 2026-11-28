@@ -22,7 +22,7 @@ const noHandle = 'Claim your handle first. Posts show it.';
 
 const postRefusals: Record<PostRefusal, string> = {
   'no-handle': noHandle,
-  'needs-licence': 'That room needs a practising tick. Pick another room.',
+  'needs-licence': 'That room needs a ticked licence. Pick another room.',
   'needs-club': 'That room is for club members. Pick another room.',
 };
 const replyRefusals: Record<ReplyRefusal, string> = {
@@ -39,8 +39,8 @@ const editRefusals: Record<EditRefusal, string> = {
 const removeRefusals: Record<RemoveRefusal, string> = { 'not-found': notFound, 'not-yours': 'Only the author or the team can delete that.' };
 const acceptRefusals: Record<AcceptRefusal, string> = {
   'not-found': notFound,
-  'not-yours': 'Only the person who asked can accept an answer.',
-  self: 'You cannot accept your own reply.',
+  'not-yours': 'Only the person who asked can mark the answer.',
+  self: 'You cannot mark your own reply as the answer.',
 };
 const usefulRefusals: Record<UsefulRefusal, string> = { 'not-found': notFound, self: 'You cannot mark your own words useful.' };
 const reportRefusals: Record<ReportRefusal, string> = {

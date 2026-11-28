@@ -2,11 +2,12 @@ import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { useEffect, useRef, useState } from 'react';
 import { wireField } from '../lib/form.ts';
-import { failureOf, type Outcome } from '../lib/outcome.ts';
+import { failureOf, refused, type Outcome } from '../lib/outcome.ts';
 
-type Refused<R> = Extract<R, { readonly ok: false }>;
+type Refusal = Extract<Outcome<unknown>, { readonly ok: false }>;
 
-const isRefused = <R extends Outcome<unknown>>(outcome: R): outcome is Refused<R> => !outcome.ok;
+/** What a form says when the server could not be reached or broke: no field to fix, so the way out is to try again. */
+export const UNREACHABLE = 'Couldn’t reach the server. Check your connection and try again.';
 
 /**
  * When the page's loaders run again after an answer. 'success' redraws what a success changed. 'always' also redraws
@@ -25,20 +26,27 @@ export function useAction<I, R extends Outcome<unknown>>(fn: (options: { data: I
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [busy, setBusy] = useState(false);
-  const [refusal, setRefusal] = useState<Refused<R> | null>(null);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
 
   useEffect(() => {
     if (refusal) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [refusal]);
 
-  /** The outcome, once the page has redrawn with it. A second press while one runs is ignored, so it answers null. */
-  const run = async (data: I): Promise<R | null> => {
+  /**
+   * The outcome, once the page has redrawn with it. A second press while one runs is ignored, so it answers null. A
+   * request that fails (no connection, a server error) answers as a refusal saying so, never in silence.
+   */
+  const run = async (data: I): Promise<R | Outcome<never> | null> => {
     if (busy) return null;
     setBusy(true);
     try {
       const outcome = await call({ data });
-      setRefusal(isRefused(outcome) ? outcome : null);
+      setRefusal(outcome.ok ? null : outcome);
       if (refresh === 'always' || (refresh === 'success' && outcome.ok)) await router.invalidate();
+      return outcome;
+    } catch {
+      const outcome = refused(UNREACHABLE);
+      setRefusal(outcome.ok ? null : outcome);
       return outcome;
     } finally {
       setBusy(false);

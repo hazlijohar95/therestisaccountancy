@@ -2,7 +2,8 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 import { SocialLink } from '../../components/social/SocialLink.tsx';
 import { useState, type ReactNode } from 'react';
 import { RATINGS } from '../../../../src/data/social.ts';
-import { formatMoment, formatMonth, tally } from '../../../../src/lib/format.ts';
+import { formatMonth, tally } from '../../../../src/lib/format.ts';
+import { Ago } from '../../components/social/Ago.tsx';
 import type { Notice } from '../../../../src/server/social-notifications.ts';
 import { Avatar } from '../../components/social/Avatar.tsx';
 import { Tick } from '../../components/social/Tick.tsx';
@@ -51,7 +52,7 @@ function NoticeLink({ notice, children }: { notice: Notice; children: ReactNode 
       return <a href={socialHref(`/problems/${notice.number}#answers`)}>{children}</a>;
     case 'cosign-request':
     case 'cosign-outcome':
-      return <a href={socialHref('/me#casebook')}>{children}</a>;
+      return <a href={socialHref('/me?tab=casebook')}>{children}</a>;
     case 'ticked':
     case 'not-ticked':
     case 'renewal':
@@ -151,7 +152,7 @@ function Notifications() {
       )}
       {decided && (
         <p className="note" role="status">
-          {decided === 'signed' ? 'Co-signed. It shows on their casebook.' : 'Declined. They see no reason.'}
+          {decided === 'signed' ? 'Co-signed. It shows on their casebook.' : 'Declined. They are told, without a reason.'}
         </p>
       )}
 
@@ -171,7 +172,7 @@ function Notifications() {
                 asked you to co-sign a casebook entry.
               </p>
               <span className="ago">
-                <time dateTime={entry.createdAt}>{formatMoment(entry.createdAt)}</time>
+                <Ago at={entry.createdAt} />
               </span>
             </div>
             <dl className="entry-mini">
@@ -200,7 +201,7 @@ function Notifications() {
                 </>
               )}
             </dl>
-            <p className="small">Co-sign only if you worked on it or reviewed it. Your name shows on their entry.</p>
+            <p className="small">Co-sign only if you worked on it or reviewed it. Your name shows on their entry. You answer once.</p>
             <div className="actions">
               <button className="btn sm" type="button" onClick={() => answer(entry.id, 'signed')}>
                 Co-sign<span className="sr-only"> {author.name}’s entry</span>
@@ -217,7 +218,7 @@ function Notifications() {
               <Tick source={claim.source} state="ticked" />
               <p>
                 <b>
-                  Your “{claim.label}” tick renews at the end of {formatMonth(claim.until)}.
+                  Your “{claim.label}” tick runs to the end of {formatMonth(claim.until)}.
                 </b>{' '}
                 {tally(claim.days, 'day')} left.
               </p>
@@ -253,7 +254,7 @@ function Notifications() {
                     <Said notice={n} />
                   </span>
                   <span className="ago">
-                    <time dateTime={n.createdAt}>{formatMoment(n.createdAt)}</time>
+                    <Ago at={n.createdAt} />
                   </span>
                 </NoticeLink>
               </li>

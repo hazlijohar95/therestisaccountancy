@@ -6,7 +6,7 @@ import { socialChrome } from '../../functions/social-chrome.ts';
 import { socialTitle } from '../../lib/title.ts';
 
 export const Route = createFileRoute('/social')({
-  loader: async ({ context }) => ({ ...(await socialChrome()), member: context.member && { name: context.member.name } }),
+  loader: async ({ context }) => ({ ...(await socialChrome()), member: context.member && { name: context.member.name }, now: new Date().toISOString() }),
   head: () => ({
     meta: [...socialTitle(), { name: 'description', content: 'The people in accountancy worth following. Every credential ticked, every claim sourced.' }],
     links: [{ rel: 'stylesheet', href: socialCss }],

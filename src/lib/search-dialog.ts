@@ -137,7 +137,11 @@ export function initSearch(): void {
     count.textContent = query ? (id ? `${id} ${id === 1 ? 'result' : 'results'}` : 'No results') : '';
     hint.hidden = id > 0;
     if (!query) hint.textContent = emptyHint;
-    else if (results && !id) {
+    else if (!results) {
+      hint.hidden = false;
+      hint.textContent = 'Search didn’t load. Check your connection and try again.';
+      count.textContent = hint.textContent;
+    } else if (!id) {
       const link = element('a', '', 'Nominate someone');
       link.setAttribute('href', nominate);
       hint.textContent = `No matches for “${query}”. `;
@@ -154,9 +158,9 @@ export function initSearch(): void {
     try {
       const response = await fetch(`${endpoint}?q=${encodeURIComponent(query)}`, { headers: { accept: 'application/json' }, signal: controller.signal });
       const results = response.ok ? parse(await response.json()) : null;
-      if (pending === controller) render(query, results ?? { people: [], posts: [] });
+      if (pending === controller) render(query, results);
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) render(query, { people: [], posts: [] });
+      if (!(error instanceof DOMException && error.name === 'AbortError')) render(query, null);
     }
   };
 
@@ -202,11 +206,7 @@ export function initSearch(): void {
     }
   });
   document.addEventListener('keydown', (event) => {
-    const typing = event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]');
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      open();
-    } else if (event.key === '/' && !typing && !document.querySelector('dialog[open]')) {
       event.preventDefault();
       open();
     }

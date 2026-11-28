@@ -118,7 +118,7 @@ function Badge() {
               <div>
                 <p className="name-line">
                   {profile.name}
-                  <svg className="seal" role="img" aria-label="Ticked">
+                  <svg className="seal" role="img" aria-label="Has the seal">
                     <use href="#seal" />
                   </svg>
                 </p>

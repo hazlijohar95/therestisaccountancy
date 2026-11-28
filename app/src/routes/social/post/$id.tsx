@@ -2,17 +2,19 @@ import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router';
 import { SocialLink } from '../../../components/social/SocialLink.tsx';
 import { useEffect, useState, type FormEvent } from 'react';
 import { z } from 'zod';
-import { FLOOR_LIMITS, POST_JURISDICTIONS, roomOf, ROOMS } from '../../../../../src/data/social.ts';
+import { FLOOR_LIMITS, JURISDICTION_NAMES, POST_JURISDICTIONS, roomOf, ROOMS, trackNames } from '../../../../../src/data/social.ts';
 import { DRAFT_KEY } from '../../../../../src/lib/drafts.ts';
-import { formatMoment } from '../../../../../src/lib/format.ts';
 import type { PostCard as Post, ReplyCard, Viewer } from '../../../../../src/server/social-floor.ts';
 import { Avatar } from '../../../components/social/Avatar.tsx';
-import { Flair } from '../../../components/social/Flair.tsx';
+import { Ago } from '../../../components/social/Ago.tsx';
+import { useConfirm } from '../../../components/social/ConfirmDialog.tsx';
+import { CopyLinkItem } from '../../../components/social/CopyLinkItem.tsx';
+import { Menu, MenuButton } from '../../../components/social/Menu.tsx';
 import { useSignInHref } from '../../../components/social/here.ts';
 import { NoticeLine, NoticeProvider, useSay } from '../../../components/social/Notice.tsx';
 import { PostCard } from '../../../components/social/PostCard.tsx';
 import { PostText } from '../../../components/PostText.tsx';
-import { ReportDialog } from '../../../components/social/ReportDialog.tsx';
+import { useReport } from '../../../components/social/ReportDialog.tsx';
 import { pageStatus } from '../../../components/social/status.ts';
 import { UsefulButton } from '../../../components/social/UsefulButton.tsx';
 import { FieldError } from '../../../components/FieldError.tsx';
@@ -100,7 +102,7 @@ function Thread() {
         {view.locked === 'licensed' ? (
           <div className="card empty">
             <h1 className="head">This post is in the practitioners’ room.</h1>
-            <p>Practitioners talk shop there. It needs a ticked practising licence to read.</p>
+            <p>Practitioners talk shop there. It needs a ticked licence to read.</p>
             {view.signedIn ? (
               <a className="btn sm" href={socialHref('/verify?step=licence')}>
                 Get ticked
@@ -144,67 +146,44 @@ function Thread() {
         </p>
       )}
       <NoticeLine />
-      {search.edit === 'post' && post.editable ? (
-        <EditPost post={post} />
-      ) : (
-        <PostCard post={post} full signedIn={signedIn}>
-          {(post.editable || post.mine || viewer.admin) && (
-            <div className="owner-actions">
-              {post.editable && (
-                <SocialLink className="act" to="/social/post/$id" params={{ id: String(post.id) }} search={{ sort: search.sort, edit: 'post' }}>
-                  <svg aria-hidden="true">
-                    <use href="#i-edit" />
-                  </svg>
-                  Edit
-                </SocialLink>
-              )}
-              <RemovePost post={post} />
-            </div>
-          )}
-          {signedIn && !post.mine && <ReportDialog target="post" id={post.id} about="this post" />}
-        </PostCard>
-      )}
-
-      <section className="replies" id="replies" aria-labelledby="replies-title">
-        <header className="replies-head">
-          <h2 className="head" id="replies-title">
-            {plural(replies.length, 'reply', 'replies')}
-          </h2>
-          <nav className="chips" aria-label="Sort replies">
-            <SocialLink className="chip" to="/social/post/$id" params={{ id: String(post.id) }} search={{}} hash="replies" current={sort === 'top'}>
-              Top
-            </SocialLink>
-            <SocialLink className="chip" to="/social/post/$id" params={{ id: String(post.id) }} search={{ sort: 'new' }} hash="replies" current={sort === 'new'}>
-              Newest
-            </SocialLink>
-          </nav>
-        </header>
-        {replies.length === 0 && (
-          <div className="empty card">
-            <p>No replies yet. Be the first.</p>
-          </div>
-        )}
-        {replies.map((reply) => (
-          <Reply key={reply.id} reply={reply} post={post} viewer={viewer} signedIn={signedIn} editing={search.edit === `reply-${reply.id}`} />
-        ))}
+      <div className="feed">
+        {search.edit === 'post' && post.editable ? <EditPost post={post} /> : <ThreadPost post={post} viewer={viewer} signedIn={signedIn} />}
         {viewer.hasHandle ? (
           <ReplyForm post={post} sealed={viewer.sealed} />
         ) : (
-          <div className="reply-form card">
-            <p className="small">
-              {signedIn ? (
-                <>
-                  <SocialLink to="/social/edit">Claim your handle</SocialLink> to reply.
-                </>
-              ) : (
-                <>
-                  <a href={signIn}>Sign in</a> to reply. New here? <SocialLink to="/social/request">Request to join</SocialLink>.
-                </>
-              )}
-            </p>
-          </div>
+          <p className="composer small">
+            {signedIn ? (
+              <>
+                <SocialLink to="/social/edit">Claim your handle</SocialLink> to reply.
+              </>
+            ) : (
+              <>
+                <a href={signIn}>Sign in</a> to reply. New here? <SocialLink to="/social/request">Request to join</SocialLink>.
+              </>
+            )}
+          </p>
         )}
-      </section>
+        <section className="replies" id="replies" aria-labelledby="replies-title">
+          <header className="replies-head">
+            <h2 className="kicker" id="replies-title">
+              {plural(replies.length, 'reply', 'replies')}
+            </h2>
+            {replies.length > 1 && (
+              <nav className="tabs sm" aria-label="Sort replies">
+                <SocialLink className="tab" to="/social/post/$id" params={{ id: String(post.id) }} search={{}} hash="replies" current={sort === 'top'}>
+                  Top
+                </SocialLink>
+                <SocialLink className="tab" to="/social/post/$id" params={{ id: String(post.id) }} search={{ sort: 'new' }} hash="replies" current={sort === 'new'}>
+                  Newest
+                </SocialLink>
+              </nav>
+            )}
+          </header>
+          {replies.map((reply) => (
+            <Reply key={reply.id} reply={reply} post={post} viewer={viewer} signedIn={signedIn} editing={search.edit === `reply-${reply.id}`} />
+          ))}
+        </section>
+      </div>
       <p className="small">In {roomOf(post.room).name}. Ticks confirm credentials. They never vouch for advice.</p>
     </div>
   );
@@ -233,7 +212,7 @@ function EditPost({ post }: { post: Post }) {
   /* A post moves only between rooms open to the same people, so its replies never reach readers they were not written for. */
   const rooms = ROOMS.filter((room) => room.access === roomOf(post.room).access);
   return (
-    <form className="post edit-form" method="POST" onSubmit={submit} noValidate>
+    <form className="edit-post edit-form" method="POST" ref={save.form} onSubmit={submit} noValidate>
       <h1 className="head">Edit your post</h1>
       <div className="field">
         <label htmlFor="edit-title">Title</label>
@@ -261,7 +240,7 @@ function EditPost({ post }: { post: Post }) {
           <select className="input" id="edit-jurisdiction" name="jurisdiction" value={draft.jurisdiction} onChange={(e) => setDraft({ ...draft, jurisdiction: POST_JURISDICTIONS.find((j) => j === e.target.value) ?? draft.jurisdiction })}>
             {POST_JURISDICTIONS.map((j) => (
               <option key={j} value={j}>
-                {j}
+                {JURISDICTION_NAMES[j]}
               </option>
             ))}
           </select>
@@ -282,27 +261,57 @@ function EditPost({ post }: { post: Post }) {
   );
 }
 
-function RemovePost({ post }: { post: Post }) {
-  const remove = useAction(removeFloorPost, { refresh: 'never' });
+/** The post at the head of its thread, with Edit, Delete and Report in its menu for whoever may use them. */
+function ThreadPost({ post, viewer, signedIn }: { post: Post; viewer: Viewer; signedIn: boolean }) {
+  const search = Route.useSearch();
   const navigate = useNavigate();
   const say = useSay();
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const outcome = await remove.run({ post: post.id });
-    if (!outcome) return;
-    if (!outcome.ok) return say({ tone: 'error', text: outcome.message });
-    await navigate({ to: '/social', search: { done: 'deleted' } });
-  };
+  const removePost = useAction(removeFloorPost, { refresh: 'never' });
+  const report = useReport({ target: 'post', id: post.id, about: 'this post' });
+  const canRemove = post.mine || viewer.admin;
+  const canReport = signedIn && !post.mine;
+  const remove = useConfirm({
+    title: post.mine ? 'Delete this post?' : 'Remove this post from the Floor?',
+    body: 'Its replies go with it. This can’t be undone.',
+    confirm: post.mine ? 'Delete post' : 'Remove post',
+    onConfirm: async () => {
+      const outcome = await removePost.run({ post: post.id });
+      if (!outcome) return;
+      if (!outcome.ok) return say({ tone: 'error', text: outcome.message });
+      await navigate({ to: '/social', search: { done: 'deleted' } });
+    },
+  });
   return (
-    <details className="remove">
-      <summary className="act">{post.mine ? 'Delete' : 'Remove'}</summary>
-      <form method="POST" onSubmit={submit}>
-        <p className="small">{post.mine ? 'Delete this post? Its replies go with it.' : 'Remove this post from the Floor? Its replies go with it.'}</p>
-        <button className="btn sm danger" type="submit">
-          {post.mine ? 'Delete post' : 'Remove post'}
-        </button>
-      </form>
-    </details>
+    <PostCard
+      post={post}
+      full
+      signedIn={signedIn}
+      menu={
+        <>
+          {post.editable && (
+            <SocialLink className="menu-item" to="/social/post/$id" params={{ id: String(post.id) }} search={{ sort: search.sort, edit: 'post' }}>
+              <svg aria-hidden="true">
+                <use href="#i-edit" />
+              </svg>
+              Edit
+            </SocialLink>
+          )}
+          {canRemove && (
+            <MenuButton icon="i-trash" danger onClick={remove.open}>
+              {post.mine ? 'Delete' : 'Remove'}
+            </MenuButton>
+          )}
+          {canReport && (
+            <MenuButton icon="i-flag" onClick={report.open}>
+              Report
+            </MenuButton>
+          )}
+        </>
+      }
+    >
+      {canRemove && remove.dialog}
+      {canReport && report.dialog}
+    </PostCard>
   );
 }
 
@@ -319,83 +328,99 @@ function Reply({ reply, post, viewer, signedIn, editing }: { reply: ReplyCard; p
     const outcome = await (reply.accepted ? unaccept : accept).run({ reply: reply.id });
     if (outcome) say(outcome.ok ? { tone: 'quiet', text: reply.accepted ? 'No longer the answer.' : 'Marked as the answer.' } : { tone: 'error', text: outcome.message });
   };
-  const removeReply = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const outcome = await remove.run({ reply: reply.id });
-    if (!outcome) return;
-    if (!outcome.ok) return say({ tone: 'error', text: outcome.message });
-    say(null);
-    await navigate({ to: '/social/post/$id', params: { id: String(post.id) }, search: { sort: search.sort, done: 'reply-deleted' }, hash: 'replies' });
-  };
-
+  const report = useReport({ target: 'reply', id: reply.id, about: `the reply from ${reply.author.name}` });
+  const canRemove = reply.mine || viewer.admin;
+  const canReport = signedIn && !reply.mine;
+  const removeReply = useConfirm({
+    title: reply.mine ? 'Delete your reply?' : `Remove the reply from ${reply.author.name}?`,
+    body: 'This can’t be undone.',
+    confirm: reply.mine ? 'Delete reply' : 'Remove reply',
+    onConfirm: async () => {
+      const outcome = await remove.run({ reply: reply.id });
+      if (!outcome) return;
+      if (!outcome.ok) return say({ tone: 'error', text: outcome.message });
+      say(null);
+      await navigate({ to: '/social/post/$id', params: { id: String(post.id) }, search: { sort: search.sort, done: 'reply-deleted' }, hash: 'replies' });
+    },
+  });
+  const profile = { to: '/social/@{$handle}', params: { handle: reply.author.handle } } as const;
   return (
     <article className={['reply', reply.accepted && 'pinned', reply.correction && 'corrects'].filter(Boolean).join(' ')} id={`reply-${reply.id}`} aria-label={`Reply from ${reply.author.name}`}>
-      {reply.accepted && (
-        <p className="pin-label">
-          <svg aria-hidden="true">
-            <use href="#tk" />
-          </svg>
-          {reply.author.sealed ? 'Ticked answer' : 'Accepted answer'}
-        </p>
-      )}
-      <div className="by">
-        <SocialLink className="author" to="/social/@{$handle}" params={{ handle: reply.author.handle }}>
-          <Avatar name={reply.author.name} track={reply.author.track} sealed={reply.author.sealed} size="sm" />
-          <span className="name-line">
-            {reply.author.name}
-            {reply.author.sealed && (
-              <svg className="seal" role="img" aria-label="Ticked">
-                <use href="#seal" />
-              </svg>
-            )}
-          </span>
-        </SocialLink>
-        <Flair track={reply.author.track} />
-        <span className="ago">
-          <time dateTime={reply.createdAt}>{formatMoment(reply.createdAt)}</time>
-          {reply.editedAt && ' · edited'}
-        </span>
-      </div>
-      {reply.correction && (
-        <p className="correction">
-          <svg aria-hidden="true">
-            <use href="#i-flag" />
-          </svg>
-          <span>Correction from a member with the seal</span>
-        </p>
-      )}
-      {editing && reply.editable ? <EditReply reply={reply} postId={post.id} /> : <PostText text={reply.body} />}
-      <div className="foot-row">
-        <UsefulButton target="reply" id={reply.id} useful={reply.useful} pressed={reply.usefulByViewer} canMark={signedIn && !reply.mine} />
-        {canAccept && (
-          <button className="act" type="button" id={`accept-${reply.id}`} aria-pressed={reply.accepted} onClick={toggleAccept}>
+      <SocialLink className="post-avatar" {...profile} tabIndex={-1} aria-hidden="true">
+        <Avatar name={reply.author.name} track={reply.author.track} size="sm" />
+      </SocialLink>
+      <div className="post-main">
+        {reply.accepted && (
+          <p className="pin-label">
             <svg aria-hidden="true">
               <use href="#tk" />
             </svg>
-            Mark as the answer
-          </button>
+            {reply.author.sealed ? 'Ticked answer' : 'Accepted answer'}
+          </p>
         )}
-        <span className="spacer" />
-        {reply.editable && (
-          <SocialLink className="act" to="/social/post/$id" params={{ id: String(post.id) }} search={{ sort: search.sort, edit: `reply-${reply.id}` }} hash={`reply-${reply.id}`}>
-            Edit<span className="sr-only"> your reply</span>
-          </SocialLink>
+        <div className="by">
+          <span className="who">
+            <SocialLink className="author" {...profile}>
+              <span className="name-line">
+                {reply.author.name}
+                {reply.author.sealed && (
+                  <svg className="seal" role="img" aria-label="Has the seal">
+                    <use href="#seal" />
+                  </svg>
+                )}
+              </span>
+            </SocialLink>
+            <span className="meta">
+              <span>{trackNames[reply.author.track]}</span>
+              <Ago at={reply.createdAt} />
+              {reply.editedAt && <span>edited</span>}
+            </span>
+          </span>
+          <Menu label={`More for the reply from ${reply.author.name}`} className="post-menu">
+            <CopyLinkItem path={`/post/${post.id}#reply-${reply.id}`} />
+            {reply.editable && (
+              <SocialLink className="menu-item" to="/social/post/$id" params={{ id: String(post.id) }} search={{ sort: search.sort, edit: `reply-${reply.id}` }} hash={`reply-${reply.id}`}>
+                <svg aria-hidden="true">
+                  <use href="#i-edit" />
+                </svg>
+                Edit
+              </SocialLink>
+            )}
+            {canRemove && (
+              <MenuButton icon="i-trash" danger onClick={removeReply.open}>
+                {reply.mine ? 'Delete' : 'Remove'}
+              </MenuButton>
+            )}
+            {canReport && (
+              <MenuButton icon="i-flag" onClick={report.open}>
+                Report
+              </MenuButton>
+            )}
+          </Menu>
+        </div>
+        {reply.correction && (
+          <p className="correction">
+            <svg aria-hidden="true">
+              <use href="#i-flag" />
+            </svg>
+            <span>Correction from a member with the seal</span>
+          </p>
         )}
-        {(reply.mine || viewer.admin) && (
-          <details className="remove">
-            <summary className="act">
-              {reply.mine ? 'Delete' : 'Remove'}
-              <span className="sr-only"> reply from {reply.author.name}</span>
-            </summary>
-            <form method="POST" onSubmit={removeReply}>
-              <button className="btn sm danger" type="submit">
-                {reply.mine ? 'Delete reply' : 'Remove reply'}
-              </button>
-            </form>
-          </details>
-        )}
-        {signedIn && !reply.mine && <ReportDialog target="reply" id={reply.id} about={`the reply from ${reply.author.name}`} />}
+        {editing && reply.editable ? <EditReply reply={reply} postId={post.id} /> : <PostText text={reply.body} />}
+        <div className="foot-row">
+          <UsefulButton target="reply" id={reply.id} useful={reply.useful} pressed={reply.usefulByViewer} canMark={signedIn && !reply.mine} />
+          {canAccept && (
+            <button className="act labelled" type="button" id={`accept-${reply.id}`} aria-pressed={reply.accepted} onClick={toggleAccept}>
+              <svg aria-hidden="true">
+                <use href="#tk" />
+              </svg>
+              {reply.accepted ? 'Unmark as the answer' : 'Mark as the answer'}
+            </button>
+          )}
+        </div>
       </div>
+      {canRemove && removeReply.dialog}
+      {canReport && report.dialog}
     </article>
   );
 }
@@ -419,7 +444,7 @@ function EditReply({ reply, postId }: { reply: ReplyCard; postId: number }) {
   };
   const field = save.field('body', { id: `edit-reply-${reply.id}-error` });
   return (
-    <form className="edit-form" method="POST" onSubmit={submit} noValidate>
+    <form className="edit-form" method="POST" ref={save.form} onSubmit={submit} noValidate>
       <label className="label-text" htmlFor={`edit-reply-${reply.id}`}>
         Edit your reply
       </label>
@@ -460,11 +485,11 @@ function ReplyForm({ post, sealed }: { post: Post; sealed: boolean }) {
   };
   const field = send.field('body', { id: 'reply-body-error' });
   return (
-    <form className="reply-form card" method="POST" onSubmit={submit} noValidate>
-      <label htmlFor="reply-body" className="label-text">
+    <form className="reply-form" method="POST" onSubmit={submit} noValidate>
+      <label htmlFor="reply-body" className="sr-only">
         Your reply
       </label>
-      <textarea className="input" id="reply-body" name="body" rows={4} maxLength={FLOOR_LIMITS.body} placeholder="What you’d do, and why." value={body} onChange={(e) => setBody(e.target.value)} {...field.input} />
+      <textarea className="input" id="reply-body" name="body" rows={2} maxLength={FLOOR_LIMITS.body} placeholder={`Reply to ${post.author.name}. What you’d do, and why.`} value={body} onChange={(e) => setBody(e.target.value)} {...field.input} />
       <FieldError field={field} />
       {sealed && (
         <label className="check">
@@ -477,7 +502,7 @@ function ReplyForm({ post, sealed }: { post: Post; sealed: boolean }) {
       )}
       <div className="row-end">
         <span className="small">Cite the standard or section if you lean on one.</span>
-        <button className="btn" type="submit">
+        <button className="btn sm" type="submit">
           Reply
         </button>
       </div>

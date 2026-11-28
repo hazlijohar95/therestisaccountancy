@@ -99,7 +99,7 @@ function Casebook() {
               <h2 className="head" id="entries-title">
                 Your entries
               </h2>
-              <SocialLink className="small" to="/social/me" hash="casebook">
+              <SocialLink className="small" to="/social/me" search={{ tab: 'casebook' }}>
                 See your heatmap
               </SocialLink>
             </header>

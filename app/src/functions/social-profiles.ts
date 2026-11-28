@@ -22,7 +22,7 @@ const saveRefusals: Record<SaveRefusal, string> = {
   ...handleRefusals,
   'already-claimed': 'You already have a handle.',
   'not-invited': 'Social is invite-only. Use an invite link, or ask to join.',
-  'no-handle': 'Pick a handle first.',
+  'no-handle': 'Claim your handle first.',
 };
 
 const followRefusals: Record<FollowRefusal, string> = {

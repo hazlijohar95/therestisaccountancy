@@ -21,18 +21,19 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
 
 export const useSay = () => useContext(Say);
 
+/** The status line stays in the page, empty until there is news, so a screen reader announces the text when it arrives. */
 export function NoticeLine() {
   const notice = useContext(Said);
-  if (!notice) return null;
-  if (notice.tone === 'error')
-    return (
-      <p className="error" role="alert">
-        {notice.text}
-      </p>
-    );
   return (
-    <p className={notice.tone === 'note' ? 'note' : 'sr-only'} role="status">
-      {notice.text}
-    </p>
+    <>
+      <p className={notice?.tone === 'note' ? 'note' : 'sr-only'} role="status">
+        {notice && notice.tone !== 'error' ? notice.text : ''}
+      </p>
+      {notice?.tone === 'error' && (
+        <p className="error" role="alert">
+          {notice.text}
+        </p>
+      )}
+    </>
   );
 }

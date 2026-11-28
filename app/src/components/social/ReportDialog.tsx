@@ -1,11 +1,14 @@
-import { useRef, type FormEvent } from 'react';
+import { useRef, type FormEvent, type ReactNode } from 'react';
 import { reasonsFor, REPORT_NOTE_MAX, type ReportTarget } from '../../../../src/data/social.ts';
 import { report } from '../../functions/social-floor.ts';
 import { useSay } from './Notice.tsx';
 import { useAction } from '../useAction.ts';
 
-/** A Report button and its dialog, for a post or reply (by id) or a profile (by handle). */
-export function ReportDialog({ target, id, handle, about, className = 'act' }: { target: ReportTarget; id?: number; handle?: string; about: string; className?: string }) {
+/**
+ * The report dialog for a post or reply (by id) or a profile (by handle), and how to open it. The page puts the dialog
+ * outside any menu, and a Report item in the menu calls open.
+ */
+export function useReport({ target, id, handle, about }: { target: ReportTarget; id?: number; handle?: string; about: string }): { open: () => void; dialog: ReactNode } {
   const dialog = useRef<HTMLDialogElement>(null);
   const send = useAction(report, { refresh: 'never' });
   const say = useSay();
@@ -21,14 +24,9 @@ export function ReportDialog({ target, id, handle, about, className = 'act' }: {
     say({ tone: 'note', text: 'Report sent. A person on the team reads every one.' });
   };
 
-  return (
-    <>
-      <button className={className} type="button" onClick={() => dialog.current?.showModal()}>
-        <svg aria-hidden="true">
-          <use href="#i-flag" />
-        </svg>
-        Report<span className="sr-only"> {about}</span>
-      </button>
+  return {
+    open: () => dialog.current?.showModal(),
+    dialog: (
       <dialog className="modal card" id={name} ref={dialog} aria-labelledby={`${name}-title`}>
         <form method="POST" onSubmit={submit}>
           <p className="kicker">Report {about}</p>
@@ -66,6 +64,6 @@ export function ReportDialog({ target, id, handle, about, className = 'act' }: {
           </svg>
         </button>
       </dialog>
-    </>
-  );
+    ),
+  };
 }

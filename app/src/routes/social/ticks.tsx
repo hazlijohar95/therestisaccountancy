@@ -4,13 +4,13 @@ import { socialTitle } from '../../lib/title.ts';
 
 const RULES = [
   ['Credentials, not advice.', 'A tick says the claim is true. It says nothing about whether a post is right.'],
-  ['Checked every year.', 'Memberships and licences lapse. We re-check before each one expires.'],
-  ['Lapsed shows in red.', 'A lapsed tick is struck through, not hidden. People can still post.'],
+  ['Renewed by you.', 'Memberships and licences lapse. We remind you before each one does. Send it again to keep the tick.'],
+  ['Lapsed is struck through.', 'A lapsed tick is struck through, not hidden. People can still post.'],
   ['Exact status.', 'Student, Affiliate, Member, Fellow. We never round up.'],
   ['Our marks only.', 'Bodies own their logos. We write the name and draw our own tick.'],
   ['Nominated is not public.', 'A nomination stays private until the person claims it. They can remove it.'],
   ['We keep less.', 'We store the result, not your documents. We never ask for an IC number.'],
-  ['Report anything.', 'Wrong claim, fake account, or you want off the List. One button on every profile.'],
+  ['Report anything.', 'Wrong claim, fake account, or you want off The List. One button on every profile.'],
 ] as const;
 
 export const Route = createFileRoute('/social/ticks')({

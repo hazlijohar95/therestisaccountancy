@@ -76,7 +76,7 @@ export function ProblemPage({ board, view, here, written = false }: { board: Boa
                 <p>Read how members answered the last ones.</p>
               ) : board.signedIn ? (
                 <>
-                  <p>Claim your handle now and you can answer it the week it opens.</p>
+                  <p>You can answer it the week it opens.</p>
                   <SocialLink className="btn sm" to="/social/me">
                     Go to your profile
                   </SocialLink>
@@ -347,7 +347,7 @@ function Problem({ view, board, here, written }: { view: View; board: Board; her
                     <span className="name-line">
                       {a.author.name}
                       {a.author.sealed && (
-                        <svg className="seal" role="img" aria-label="Ticked">
+                        <svg className="seal" role="img" aria-label="Has the seal">
                           <use href="#seal" />
                         </svg>
                       )}

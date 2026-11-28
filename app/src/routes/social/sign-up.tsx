@@ -7,7 +7,7 @@ import { HANDLE, socialHost } from '../../../../src/data/social.ts';
 import { pageStatus } from '../../components/social/status.ts';
 import { FieldError } from '../../components/FieldError.tsx';
 import { useAction } from '../../components/useAction.ts';
-import { signUpPage, socialSignUp, useInvite } from '../../functions/social-invites.ts';
+import { EMAIL_TAKEN, signUpPage, socialSignUp, useInvite } from '../../functions/social-invites.ts';
 import { clubHref, socialSignInHref } from '../../lib/links.ts';
 import { noindex, socialTitle } from '../../lib/title.ts';
 
@@ -88,11 +88,11 @@ function SignUp() {
           ) : page.inAlready ? (
             <>
               <h1 className="head" id="in-title">
-                You can pick your handle now.
+                You can claim your handle now.
               </h1>
               <p>Signed in as {member.name}, you need no invite. Leave this one for someone new.</p>
               <SocialLink className="btn sm" to="/social/edit">
-                Pick your handle
+                Claim your handle
               </SocialLink>
             </>
           ) : (
@@ -203,7 +203,13 @@ function JoinForm({ invite, nomination, from, name, email, invitation }: { invit
           </span>
           {emailError.error && (
             <span className="error" id={emailError.errorId}>
-              {emailError.error} <a href={signIn}>Sign in</a> and use the invite there, or <a href={clubHref('/forgot')}>get a new link</a> if you never set a password.
+              {emailError.error}
+              {emailError.error === EMAIL_TAKEN && (
+                <>
+                  {' '}
+                  <a href={signIn}>Sign in</a> and use the invite there, or <a href={clubHref('/forgot')}>get a new link</a> if you never set a password.
+                </>
+              )}
             </span>
           )}
         </div>
@@ -213,7 +219,7 @@ function JoinForm({ invite, nomination, from, name, email, invitation }: { invit
             <input className="input" id="handle" name="handle" required minLength={HANDLE.min} maxLength={HANDLE.max} autoCapitalize="none" autoComplete="nickname" spellCheck={false} value={form.handle} onChange={(e) => setForm({ ...form, handle: e.target.value })} {...handleError.input} />
           </div>
           <span className="hint" id="handle-hint">
-            {HANDLE.min} to {HANDLE.max} lowercase letters, digits or underscores. Your page is {socialHost}/@handle.
+            {HANDLE.min} to {HANDLE.max} lowercase letters, digits or underscores. Your page is {socialHost}/@handle. You cannot change it later.
           </span>
           <FieldError field={handleError} />
         </div>

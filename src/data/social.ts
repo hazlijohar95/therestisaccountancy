@@ -141,6 +141,9 @@ export const roomPath = (id: RoomId) => `/?room=${id}`;
 export const POST_JURISDICTIONS = ['MY', 'SG', 'AU', 'UK', 'Any'] as const;
 export type PostJurisdiction = (typeof POST_JURISDICTIONS)[number];
 
+/** A jurisdiction as people read it. The code (MY) is for tags; this is for pickers and screen readers. */
+export const JURISDICTION_NAMES = { MY: 'Malaysia', SG: 'Singapore', AU: 'Australia', UK: 'United Kingdom', Any: 'Not country-specific' } as const satisfies Record<PostJurisdiction, string>;
+
 /** Post and reply limits, shared by the forms and the server. Authors can edit for the first quarter hour. */
 export const FLOOR_LIMITS = { titleMin: 8, title: 140, body: 10_000, editMinutes: 15, pageSize: 20 } as const;
 

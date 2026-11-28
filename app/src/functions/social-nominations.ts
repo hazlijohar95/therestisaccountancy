@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
+import { site } from '../../../src/data/site.ts';
 import { accountHandle, CLAIM_LIMITS, PLATFORM_PROFILES, PLATFORMS, TOPICS } from '../../../src/data/social.ts';
 import type { ClaimRefusal, NominateRefusal } from '../../../src/server/social-nominations.ts';
 import { token } from '../lib/fields.ts';
@@ -23,9 +24,9 @@ const nominateRefusals: Record<NominateRefusal, string> = {
 /** Claiming adds the account for proof, so the account step's refusals can come back here, said for a claim. */
 export const claimRefusals: Record<ClaimRefusal, string> = {
   'not-found': 'This invite has been used or withdrawn.',
-  'handle-invalid': 'That handle cannot be proven on that platform. Write to the team.',
+  'handle-invalid': `That handle cannot be proven on that platform. Email ${site.inbox}.`,
   'platform-taken': 'You already have an account on that platform here. Remove it on Get ticked, then claim again.',
-  'proven-elsewhere': 'Someone has already proven that account. If it is yours, write to the team.',
+  'proven-elsewhere': `Someone has already proven that account. If it is yours, email ${site.inbox}.`,
 };
 
 const claimInviteRefusals: Record<ClaimRefusal | 'no-handle', string> = { ...claimRefusals, 'no-handle': 'Claim your handle first.' };

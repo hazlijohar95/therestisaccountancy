@@ -78,7 +78,7 @@ function List() {
                   <b className="name-line">
                     {profile.name}
                     {profile.sealed && (
-                      <svg className="seal" role="img" aria-label="Ticked">
+                      <svg className="seal" role="img" aria-label="Has the seal">
                         <use href="#seal" />
                       </svg>
                     )}
@@ -160,7 +160,7 @@ function List() {
         <svg aria-hidden="true">
           <use href="#i-up" />
         </svg>
-        Peer points: answers rated sound by ticked members, plus saves on shared work, this quarter. Points start when Problems opens.
+        Peer points: answers rated sound by members with the seal, plus saves on shared work, this quarter.
       </p>
     </div>
   );

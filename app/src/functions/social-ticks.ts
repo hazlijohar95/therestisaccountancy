@@ -1,6 +1,7 @@
 import { notFound, redirect } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
+import { site } from '../../../src/data/site.ts';
 import { accountHandle, BODY_IDS, bodyById, CLAIM_LIMITS, LICENCES, PLATFORMS, statusTrack, type Platform } from '../../../src/data/social.ts';
 import { claimWhen, renewsIn } from '../../../src/lib/ticks.ts';
 import { deleteEvidence, storeEvidence, type EvidenceRefusal } from '../../../src/server/evidence.ts';
@@ -38,7 +39,7 @@ const accountRefusals: Record<AccountRefusal | 'no-handle', string> = {
   'no-handle': noHandle,
   'handle-invalid': 'That does not look like a handle on that platform. Type the handle, or paste the profile’s address.',
   'platform-taken': 'You already have an account on that platform here. Remove it first to add another.',
-  'proven-elsewhere': 'Someone has already proven that account. If it is yours, write to the team.',
+  'proven-elsewhere': `Someone has already proven that account. If it is yours, email ${site.inbox}.`,
 };
 
 const claimRefusals: Record<ClaimRefusal, string> = {

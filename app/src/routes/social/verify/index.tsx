@@ -173,15 +173,18 @@ function Verify() {
           ) : (
             <table className="claims">
               <caption className="sr-only">Your accounts and claims, and where each stands</caption>
+              <thead className="sr-only">
+                <tr><th scope="col">Tick</th><th scope="col">Claim</th><th scope="col">Status</th><th scope="col">Action</th></tr>
+              </thead>
               <tbody>
                 {data.accounts.map((a) => (
                   <tr key={`account-${a.id}`} data-state={a.state === 'proven' ? 'ticked' : a.state}>
                     <td>
                       <Tick source="account" state={a.state === 'proven' ? 'ticked' : a.state} />
                     </td>
-                    <td className="what">
+                    <th scope="row" className="what">
                       {a.platform} · @{a.handle}
-                    </td>
+                    </th>
                     <td className="when">{a.state === 'proven' ? 'Proven' : a.state === 'rejected' ? `Not proven: ${a.reason}` : `Waiting for the team · ${a.code}`}</td>
                     <td className="row-action">
                       <Remove
@@ -201,14 +204,14 @@ function Verify() {
                       <td>
                         <Tick source={c.source} state={c.tick} vouches={c.vouches} />
                       </td>
-                      <td className="what">{c.label}</td>
+                      <th scope="row" className="what">{c.label}</th>
                       <td className="when">
                         {c.when}
                         {c.due !== null && (
                           <>
                             <br />
                             <SocialLink className="due-chip" to="/social/verify" search={renew}>
-                              Renews in {c.due} {c.due === 1 ? 'day' : 'days'}. Renew it
+                              Lapses in {c.due} {c.due === 1 ? 'day' : 'days'}. Renew it
                             </SocialLink>
                           </>
                         )}

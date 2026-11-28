@@ -2,37 +2,40 @@ import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { SocialLink } from '../../components/social/SocialLink.tsx';
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { z } from 'zod';
-import { FEED_FILTERS, FLOOR_LIMITS, POST_JURISDICTIONS, ROOM_IDS, roomPath, ROOMS, type FeedFilter, type PostJurisdiction, type RoomId, type RoomLock } from '../../../../src/data/social.ts';
+import { FEED_IDS, FEEDS, FLOOR_LIMITS, JURISDICTION_NAMES, POST_JURISDICTIONS, ROOM_IDS, roomPath, ROOMS, type Feed, type PostJurisdiction, type RoomId, type RoomLock } from '../../../../src/data/social.ts';
 import { tally } from '../../../../src/lib/format.ts';
+import type { PostCard as PostCardData } from '../../../../src/server/social-floor.ts';
 import { DRAFT_KEY } from '../../../../src/lib/drafts.ts';
 import { Avatar } from '../../components/social/Avatar.tsx';
 import { useSignInHref } from '../../components/social/here.ts';
 import { NoticeLine, NoticeProvider } from '../../components/social/Notice.tsx';
+import { Menu, MenuButton } from '../../components/social/Menu.tsx';
 import { PostCard } from '../../components/social/PostCard.tsx';
-import { ReportDialog } from '../../components/social/ReportDialog.tsx';
+import { useReport } from '../../components/social/ReportDialog.tsx';
 import { FieldError } from '../../components/FieldError.tsx';
 import { useAction } from '../../components/useAction.ts';
 import { floorPage, floorPost } from '../../functions/social-floor.ts';
 import { clubHref, socialHref, socialSignInHref } from '../../lib/links.ts';
 import { socialTitle } from '../../lib/title.ts';
 
-const FILTER_IDS = FEED_FILTERS.map((f) => f.id);
 
 /** What a shut room says it needs, beside its name. */
-const LOCK_LABEL = { licensed: 'Needs a practising tick', club: 'For club members' } as const satisfies Record<RoomLock, string>;
+const LOCK_LABEL = { licensed: 'Needs a ticked licence', club: 'For club members' } as const satisfies Record<RoomLock, string>;
+
 
 export const Route = createFileRoute('/social/')({
   validateSearch: z.object({
     room: z.enum(ROOM_IDS).optional().catch(undefined),
-    filter: z.enum(FILTER_IDS).optional().catch(undefined),
+    feed: z.enum(FEED_IDS).optional().catch(undefined),
+    jurisdiction: z.enum(POST_JURISDICTIONS).optional().catch(undefined),
     /* Anything past the last page goes to the last page; huge numbers stop at a page SQLite can still offset to. */
     page: z.number().int().positive().transform((n) => Math.min(n, 1_000_000)).optional().catch(undefined),
     done: z.literal('deleted').optional().catch(undefined),
   }),
-  loaderDeps: ({ search }) => ({ room: search.room ?? null, filter: search.filter ?? ('all' as const), page: search.page ?? 1 }),
+  loaderDeps: ({ search }) => ({ room: search.room ?? null, feed: search.feed ?? ('all' as const), jurisdiction: search.jurisdiction ?? null, page: search.page ?? 1 }),
   loader: async ({ deps }) => {
     const data = await floorPage({ data: deps });
-    if (deps.page > data.pages) throw redirect({ to: '/social', search: { room: deps.room ?? undefined, filter: deps.filter === 'all' ? undefined : deps.filter, page: data.pages > 1 ? data.pages : undefined } });
+    if (deps.page > data.pages) throw redirect({ to: '/social', search: { room: deps.room ?? undefined, feed: deps.feed === 'all' ? undefined : deps.feed, jurisdiction: deps.jurisdiction ?? undefined, page: data.pages > 1 ? data.pages : undefined } });
     return data;
   },
   staticData: { section: 'floor' },
@@ -51,69 +54,88 @@ function Floor() {
   const { feed, pages, week, signedIn, own } = Route.useLoaderData();
   const search = Route.useSearch();
   const room: RoomId | null = search.room ?? null;
-  const filter: FeedFilter = search.filter ?? 'all';
+  const show: Feed = search.feed ?? 'all';
+  const place: PostJurisdiction | null = search.jurisdiction ?? null;
   const page = search.page ?? 1;
   const signIn = useSignInHref();
   const compose = useRef<HTMLDialogElement>(null);
   const roomName = room ? ROOMS.find((r) => r.id === room)?.name : null;
-  /* The Floor with one choice changed and the other kept, back on the first page. */
-  const link = (change: { room?: RoomId | null; filter?: FeedFilter }) => {
-    const next = { room, filter, ...change };
-    return { room: next.room ?? undefined, filter: next.filter === 'all' ? undefined : next.filter };
+  /* The Floor with one choice changed and the others kept, back on the first page. */
+  const link = (change: { room?: RoomId | null; feed?: Feed; jurisdiction?: PostJurisdiction | null }) => {
+    const next = { room, feed: show, jurisdiction: place, ...change };
+    return { room: next.room ?? undefined, feed: next.feed === 'all' ? undefined : next.feed, jurisdiction: next.jurisdiction ?? undefined };
   };
   const postRooms = feed.rooms.filter((r) => !r.locked);
+  const roomLinks = [
+    <SocialLink key="all" className="room menu-item" to="/social" search={link({ room: null })} current={room === null}>
+      <span>All rooms</span>
+    </SocialLink>,
+    ...feed.rooms.map((r) => (
+      <SocialLink key={r.id} className="room menu-item" to="/social" search={link({ room: r.id })} current={r.id === room}>
+        <span>{r.name}</span>
+        {r.locked ? (
+          <svg role="img" aria-label={LOCK_LABEL[r.locked]}>
+            <use href="#i-lock" />
+          </svg>
+        ) : (
+          <span className="n">
+            {r.posts}
+            <span className="sr-only"> posts</span>
+          </span>
+        )}
+      </SocialLink>
+    )),
+  ];
 
   return (
     <div className="page floor">
-      <nav className="rooms card" aria-labelledby="rooms-title">
+      <nav className="rooms" aria-labelledby="rooms-title">
         <p className="kicker" id="rooms-title">
           Rooms
         </p>
-        <ul>
-          <li>
-            <SocialLink className="room" to="/social" search={link({ room: null })} current={room === null}>
-              <span>All rooms</span>
-            </SocialLink>
-          </li>
-          {feed.rooms.map((r) => (
-            <li key={r.id}>
-              <SocialLink className="room" to="/social" search={link({ room: r.id })} current={r.id === room}>
-                <span>{r.name}</span>
-                {r.locked ? (
-                  <svg role="img" aria-label={LOCK_LABEL[r.locked]}>
-                    <use href="#i-lock" />
-                  </svg>
-                ) : (
-                  <span className="n">
-                    {r.posts}
-                    <span className="sr-only"> posts</span>
-                  </span>
-                )}
-              </SocialLink>
-            </li>
-          ))}
-        </ul>
+        {roomLinks}
       </nav>
-      <section aria-labelledby="floor-title">
+      <section className="stream" aria-labelledby="floor-title">
         <h1 className="sr-only" id="floor-title">
           {roomName ?? 'Floor'}
         </h1>
-        {own ? (
-          <div className="composer card">
-            <Avatar name={own.name} track={own.track} sealed={own.sealed} size="sm" />
-            <button className="fake" type="button" onClick={() => compose.current?.showModal()}>
-              Ask the floor, or share what you know.
-            </button>
-            <button className="btn sm" type="button" onClick={() => compose.current?.showModal()} aria-label="New post">
-              <svg aria-hidden="true">
-                <use href="#i-plus" />
-              </svg>
-              <span>Post</span>
-            </button>
+        <div className="stream-head">
+          <nav className="tabs" aria-label="Feed">
+            {FEEDS.map((f) => (
+              <SocialLink key={f.id} className="tab" to="/social" search={link({ feed: f.id })} current={f.id === show}>
+                {f.label}
+              </SocialLink>
+            ))}
+          </nav>
+          <div className="pickers">
+            <Menu className="room-pick" summary={roomName ?? 'All rooms'}>
+              {roomLinks}
+            </Menu>
+            <Menu summary={place ? JURISDICTION_NAMES[place] : 'All jurisdictions'}>
+              <SocialLink className="menu-item" to="/social" search={link({ jurisdiction: null })} current={place === null}>
+                All jurisdictions
+              </SocialLink>
+              {POST_JURISDICTIONS.map((j) => (
+                <SocialLink key={j} className="menu-item" to="/social" search={link({ jurisdiction: j })} current={j === place}>
+                  {JURISDICTION_NAMES[j]}
+                </SocialLink>
+              ))}
+            </Menu>
           </div>
-        ) : (
-          <div className="composer card">
-            <p className="small">
+        </div>
+        <div className="feed">
+          {own ? (
+            <div className="composer">
+              <Avatar name={own.name} track={own.track} size="sm" />
+              <button className="fake" type="button" onClick={() => compose.current?.showModal()}>
+                Ask the Floor, or share what you know
+              </button>
+              <button className="btn sm" type="button" onClick={() => compose.current?.showModal()}>
+                Post
+              </button>
+            </div>
+          ) : (
+            <p className="composer small">
               {signedIn ? (
                 <>
                   <SocialLink to="/social/edit">Claim your handle</SocialLink> to post and reply.
@@ -124,31 +146,17 @@ function Floor() {
                 </>
               )}
             </p>
-          </div>
-        )}
-        <nav className="filters chips" aria-label="Filter posts">
-          {FEED_FILTERS.map((f) => (
-            <SocialLink key={f.id} className="chip" to="/social" search={link({ filter: f.id })} current={f.id === filter}>
-              {f.id === 'ticked' && (
-                <svg aria-hidden="true">
-                  <use href="#tk" />
-                </svg>
-              )}
-              {f.label}
-            </SocialLink>
-          ))}
-        </nav>
-        <NoticeLine />
-        {search.done === 'deleted' && (
-          <p className="note" role="status">
-            Deleted.
-          </p>
-        )}
-        <div className="feed">
+          )}
+          <NoticeLine />
+          {search.done === 'deleted' && (
+            <p className="note" role="status">
+              Post deleted.
+            </p>
+          )}
           {feed.locked === 'licensed' ? (
             <div className="empty">
-              <p className="head">This room needs a practising tick.</p>
-              <p>Practitioners talk shop here. Fees, inspections, clients. Everyone else reads the open floor.</p>
+              <p className="head">This room needs a ticked licence.</p>
+              <p>Practitioners talk shop here. Fees, inspections, clients. Everyone else reads the open rooms.</p>
               <a className="btn sm" href={socialHref('/verify?step=licence')}>
                 Get ticked
               </a>
@@ -156,7 +164,7 @@ function Floor() {
           ) : feed.locked === 'club' ? (
             <div className="empty">
               <p className="head">This room is for club members.</p>
-              <p>Members of the club talk practice here. Pricing, clients, the tools that save hours. Everyone else reads the open floor.</p>
+              <p>Members of the club talk practice here. Pricing, clients, the tools that save hours. Everyone else reads the open rooms.</p>
               <a className="btn sm" href={clubHref('/join')}>
                 Join the club
               </a>
@@ -166,7 +174,7 @@ function Floor() {
                 </p>
               )}
             </div>
-          ) : filter === 'following' && !signedIn ? (
+          ) : show === 'following' && !signedIn ? (
             <div className="empty">
               <p className="head">Sign in to see who you follow.</p>
               <p>Follow people from The List and their posts show here.</p>
@@ -175,12 +183,8 @@ function Floor() {
               </a>
             </div>
           ) : feed.posts.length ? (
-            feed.posts.map((post) => (
-              <PostCard key={post.id} post={post} signedIn={signedIn}>
-                {signedIn && !post.mine && <ReportDialog target="post" id={post.id} about={`“${post.title}”`} />}
-              </PostCard>
-            ))
-          ) : filter === 'following' ? (
+            feed.posts.map((post) => <FeedPost key={post.id} post={post} signedIn={signedIn} />)
+          ) : show === 'following' ? (
             <div className="empty">
               <p className="head">Nothing from people you follow yet.</p>
               <p>Follow people from The List and their posts show here.</p>
@@ -188,7 +192,7 @@ function Floor() {
                 Open The List
               </SocialLink>
             </div>
-          ) : room === null && filter === 'all' ? (
+          ) : room === null && show === 'all' && place === null ? (
             <div className="empty">
               <p className="head">Nothing on the Floor yet.</p>
               <p>Ask the first question. People who know answer here, and ticked answers show it.</p>
@@ -274,6 +278,27 @@ function Floor() {
       </aside>
       {own && <Compose dialog={compose} rooms={postRooms} room={room && postRooms.some((r) => r.id === room) ? room : 'open'} />}
     </div>
+  );
+}
+
+/** A post on the Floor, with Report in its menu for a signed-in reader who did not write it. */
+function FeedPost({ post, signedIn }: { post: PostCardData; signedIn: boolean }) {
+  const report = useReport({ target: 'post', id: post.id, about: `“${post.title}”` });
+  const canReport = signedIn && !post.mine;
+  return (
+    <PostCard
+      post={post}
+      signedIn={signedIn}
+      menu={
+        canReport && (
+          <MenuButton icon="i-flag" onClick={report.open}>
+            Report
+          </MenuButton>
+        )
+      }
+    >
+      {canReport && report.dialog}
+    </PostCard>
   );
 }
 
@@ -406,7 +431,7 @@ function Compose({ dialog, rooms, room }: { dialog: RefObject<HTMLDialogElement 
             <select className="input" id="compose-jurisdiction" name="jurisdiction" value={draft.jurisdiction} onChange={(e) => change({ ...draft, jurisdiction: POST_JURISDICTIONS.find((j) => j === e.target.value) ?? draft.jurisdiction })} {...jurisdiction.input}>
               {POST_JURISDICTIONS.map((j) => (
                 <option key={j} value={j}>
-                  {j}
+                  {JURISDICTION_NAMES[j]}
                 </option>
               ))}
             </select>

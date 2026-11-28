@@ -45,7 +45,7 @@ function Nominate() {
       <div className="page-head">
         <div>
           <p className="kicker">Nominate</p>
-          <h1 className="title">Who should be on the List?</h1>
+          <h1 className="title">Who should be on The List?</h1>
           <p className="lead">Someone who posts things worth learning from. Or yourself.</p>
         </div>
       </div>

@@ -22,6 +22,8 @@ export interface Chrome {
   readonly member: { readonly name: string } | null;
   readonly profile: { readonly handle: string; readonly track: Track; readonly sealed: boolean } | null;
   readonly unread: number;
+  /** When the page was drawn, so every “3h ago” on it is measured from one moment. */
+  readonly now: string;
 }
 
 const NAV: readonly { section: Section; path: string; label: string; icon: string }[] = [
@@ -31,7 +33,7 @@ const NAV: readonly { section: Section; path: string; label: string; icon: strin
   { section: 'verify', path: '/verify', label: 'Get ticked', icon: 'tk' },
 ];
 
-/** Social's header, footer and search dialog around a page. */
+/** Social's header, footer and search dialog around a page. Get ticked leaves the nav once someone holds the seal. */
 export function SocialLayout({ chrome, children }: { chrome: Chrome; children: ReactNode }) {
   const section = useMatches({ select: (matches) => matches.findLast((match) => match.staticData.section)?.staticData.section });
   /* The path as the visitor sees it, so signing in comes back here. */
@@ -53,7 +55,7 @@ export function SocialLayout({ chrome, children }: { chrome: Chrome; children: R
             <span className="tape">social</span>
           </a>
           <nav className="nav" aria-label="Main">
-            {NAV.map((item) => (
+            {NAV.filter((item) => item.section !== 'verify' || !profile?.sealed).map((item) => (
               <a key={item.section} href={socialHref(item.path)} aria-current={item.section === section ? 'page' : undefined}>
                 <svg aria-hidden="true">
                   <use href={`#${item.icon}`} />
@@ -63,7 +65,7 @@ export function SocialLayout({ chrome, children }: { chrome: Chrome; children: R
             ))}
           </nav>
           <div className="top-end">
-            <a className="icon-btn" href={socialHref('/search')} aria-label="Search" aria-keyshortcuts="Control+K Meta+K /" data-search-open>
+            <a className="icon-btn" href={socialHref('/search')} aria-label="Search" aria-keyshortcuts="Control+K Meta+K" data-search-open>
               <svg aria-hidden="true">
                 <use href="#i-search" />
               </svg>
