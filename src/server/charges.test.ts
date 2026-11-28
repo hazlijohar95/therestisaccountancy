@@ -25,7 +25,7 @@ const fakeChip = (cards: readonly string[]) => {
     async purchase(input) {
       const purchase = { id: `c${asked.length + 1}`, status: 'created', checkout_url: `https://chip.test/p/${asked.length + 1}` };
       purchases.set(purchase.id, purchase);
-      asked.push({ id: purchase.id, product: input.product, amount: input.amount, saving: Boolean(input.saveWith?.length) });
+      asked.push({ id: purchase.id, product: input.product, amount: input.amount.minor, saving: Boolean(input.saveWith?.length) });
       return purchase;
     },
     async charge(id) {
@@ -101,12 +101,15 @@ test('a checkout asks CHIP for the price of the term chosen, and a paid one adds
 test('the first month costs RM 5 until a payment goes through, and the rate after that, refunded or not', async () => {
   const w = await world();
   const amounts = () => w.chip.asked.map((a) => a.amount);
-  const recorded = (id: string) => w.db.prepare('SELECT amount FROM payments WHERE purchase_id = ?').get(id)?.amount;
+  const recorded = (id: string) => {
+    const row = w.db.prepare('SELECT amount, currency FROM payments WHERE purchase_id = ?').get(id);
+    return row && `${row.currency} ${row.amount}`;
+  };
 
   await checkout(w.chip.gateway, w.billing, w.member, 'month', SITE);
   await checkout(w.chip.gateway, w.billing, w.member, 'month', SITE);
   assert.deepEqual(amounts(), [500, 500], 'a payment page left unpaid does not use up the first month');
-  assert.equal(recorded('c1'), 500, 'the payment is recorded at what CHIP was asked for');
+  assert.equal(recorded('c1'), 'MYR 500', 'the payment is recorded at what CHIP was asked for, in its currency');
 
   w.chip.pays('c2');
   const paid = await settle(w.chip.gateway, w.billing, 'c2');
@@ -119,14 +122,14 @@ test('the first month costs RM 5 until a payment goes through, and the rate afte
   assert.equal((await settle(w.chip.gateway, w.billing, 'c3'))?.welcome, null, 'only the first payment is welcomed');
 
   w.billing.reversed('c2');
-  assert.equal(w.billing.price(w.member.id, 'month'), 9900, 'a refunded first month is not had again');
+  assert.equal(w.billing.price(w.member.id, 'month').minor, 9900, 'a refunded first month is not had again');
 });
 
 test('a year costs the full rate even before the first payment', async () => {
   const w = await world();
-  assert.equal(w.billing.price(w.member.id, 'year'), 99000);
+  assert.equal(w.billing.price(w.member.id, 'year').minor, 99000);
   await w.join('year');
-  assert.equal(w.billing.price(w.member.id, 'month'), 9900, 'and paying for a year uses up the first month');
+  assert.equal(w.billing.price(w.member.id, 'month').minor, 9900, 'and paying for a year uses up the first month');
 });
 
 test('a repeated callback for a yearly payment changes nothing', async () => {

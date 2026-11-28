@@ -7,6 +7,8 @@ import { directorySummary, listingApprovedLetter, listingQueuedLetter, listingRe
 import { openDatabase } from './node-db.ts';
 import type { Result } from './result.ts';
 import { createStore } from './store.ts';
+import { terms } from '../data/membership.ts';
+import type { Place, Region } from '../data/markets.ts';
 
 const SITE = 'https://therestisaccountancy.com/';
 
@@ -25,9 +27,11 @@ const sentLink = (result: Result<Invitation, string>): PasswordLink => {
   return invitation.link;
 };
 
+const my = (region: Region<'MY'>): Place => ({ country: 'MY', region });
+
 const practice = (changes: Partial<ListingContent> = {}): ListingContent => ({
   practice: 'Rahman & Co',
-  state: 'Selangor',
+  place: my('Selangor'),
   town: 'Petaling Jaya',
   remote: false,
   services: ['bookkeeping', 'company-tax'],
@@ -53,7 +57,7 @@ const world = async () => {
     assert.ok(request);
     const accepted = await club.setPasswordFromLink(sentLink(club.inviteFromRequest(request.id)).token, PASSWORD);
     assert.ok(accepted);
-    billing.opened(`checkout-${accepted.member.id}`, accepted.member.id, 'checkout', 'month', 9900);
+    billing.opened(`checkout-${accepted.member.id}`, accepted.member.id, 'checkout', 'month', terms.month.amount);
     billing.paid(`checkout-${accepted.member.id}`, false);
     return accepted.member;
   };
@@ -197,7 +201,7 @@ test('the directory shows a listing only while its member is active and paid up,
   agrees('after the grace period');
   assert.equal(shown(), false);
 
-  w.billing.opened('again', aina.id, 'checkout', 'month', 9900);
+  w.billing.opened('again', aina.id, 'checkout', 'month', terms.month.amount);
   w.billing.paid('again', false);
   agrees('once paid again');
   assert.equal(shown(), true, 'paying again brings it back without a new check');
@@ -233,40 +237,49 @@ test('an admin is shown without paying, and a member who never paid is not', asy
   assert.deepEqual(w.inDirectory(), ['Johar Partners']);
 });
 
-test('the directory filters by state and service, and a state also finds practices that take clients anywhere', async () => {
+test('the directory filters by place and service, and a region also finds practices that take clients anywhere in its country', async () => {
   const w = await world();
   const add = async (name: string, content: Partial<ListingContent>) => w.listed((await w.member(name, `${name.split(' ')[0]?.toLowerCase()}@firm.com.my`)).id, practice(content));
-  await add('Aina Rahman', { practice: 'Rahman & Co', state: 'Selangor', services: ['bookkeeping'] });
-  await add('Bilal Osman', { practice: 'Osman Accounting', state: 'Kuala Lumpur', remote: true, services: ['payroll', 'bookkeeping'] });
-  await add('Chen Wei', { practice: 'Chen & Co', state: 'Johor', services: ['bookkeeping'] });
-  await add('Devi Nair', { practice: 'apex books', state: 'Selangor', services: ['audit'] });
+  await add('Aina Rahman', { practice: 'Rahman & Co', place: my('Selangor'), services: ['bookkeeping'] });
+  await add('Bilal Osman', { practice: 'Osman Accounting', place: my('Kuala Lumpur'), remote: true, services: ['payroll', 'bookkeeping'] });
+  await add('Chen Wei', { practice: 'Chen & Co', place: my('Johor'), services: ['bookkeeping'] });
+  await add('Devi Nair', { practice: 'apex books', place: my('Selangor'), services: ['audit'] });
   const names = (list: readonly { practice: string }[]) => list.map((l) => l.practice);
 
   const everything = w.listings.directory({});
   assert.equal(everything.total, 4);
-  assert.deepEqual(names(everything.matches), ['Chen & Co', 'Osman Accounting', 'apex books', 'Rahman & Co'], 'by state, then practice, ignoring case');
+  assert.deepEqual(names(everything.matches), ['Chen & Co', 'Osman Accounting', 'apex books', 'Rahman & Co'], 'by country, then region, then practice, ignoring case');
   assert.deepEqual(everything.anywhere, []);
 
-  const selangor = w.listings.directory({ state: 'Selangor' });
+  const selangor = w.listings.directory({ area: my('Selangor') });
   assert.deepEqual(names(selangor.matches), ['apex books', 'Rahman & Co']);
   assert.deepEqual(names(selangor.anywhere), ['Osman Accounting'], 'based in Kuala Lumpur, takes clients anywhere');
   assert.equal(selangor.total, 4);
 
   assert.deepEqual(names(w.listings.directory({ service: 'payroll' }).matches), ['Osman Accounting']);
-  const johorPayroll = w.listings.directory({ state: 'Johor', service: 'payroll' });
+  const johorPayroll = w.listings.directory({ area: my('Johor'), service: 'payroll' });
   assert.deepEqual(names(johorPayroll.matches), []);
   assert.deepEqual(names(johorPayroll.anywhere), ['Osman Accounting']);
-  const kl = w.listings.directory({ state: 'Kuala Lumpur' });
-  assert.deepEqual([names(kl.matches), names(kl.anywhere)], [['Osman Accounting'], []], 'a practice in the state is never counted twice');
-  const perlisAudit = w.listings.directory({ state: 'Perlis', service: 'audit' });
+  const kl = w.listings.directory({ area: my('Kuala Lumpur') });
+  assert.deepEqual([names(kl.matches), names(kl.anywhere)], [['Osman Accounting'], []], 'a practice in the region is never counted twice');
+  const perlisAudit = w.listings.directory({ area: my('Perlis'), service: 'audit' });
   assert.deepEqual([names(perlisAudit.matches), names(perlisAudit.anywhere)], [[], []]);
 
   const summary = (filter: Parameters<typeof w.listings.directory>[0]) => directorySummary(w.listings.directory(filter), filter);
   assert.equal(summary({}), 'Four practices are listed.');
-  assert.equal(summary({ state: 'Selangor' }), 'Two practices in Selangor match. One practice based elsewhere takes clients anywhere in Malaysia.');
+  assert.equal(summary({ area: my('Selangor') }), 'Two practices in Selangor match. One practice based elsewhere takes clients anywhere in Malaysia.');
   assert.equal(summary({ service: 'payroll' }), 'One practice matches.');
-  assert.equal(summary({ state: 'Johor', service: 'payroll' }), 'No practices in Johor match. One practice based elsewhere takes clients anywhere in Malaysia.');
-  assert.equal(summary({ state: 'Perlis', service: 'audit' }), 'No practices in Perlis match.');
+  assert.equal(summary({ area: my('Johor'), service: 'payroll' }), 'No practices in Johor match. One practice based elsewhere takes clients anywhere in Malaysia.');
+  assert.equal(summary({ area: my('Perlis'), service: 'audit' }), 'No practices in Perlis match.');
+
+  await add('Eng Tan', { practice: 'Tan Ledger', place: { country: 'SG', region: 'Singapore' }, remote: true, services: ['bookkeeping'] });
+  assert.deepEqual(names(w.listings.directory({}).matches)[0], 'Chen & Co', 'Malaysia sorts before Singapore');
+  assert.deepEqual(names(w.listings.directory({ area: 'SG' }).matches), ['Tan Ledger']);
+  assert.deepEqual(names(w.listings.directory({ area: 'MY' }).matches), ['Chen & Co', 'Osman Accounting', 'apex books', 'Rahman & Co'], 'a whole country');
+  assert.deepEqual(names(w.listings.directory({ area: my('Johor') }).anywhere), ['Osman Accounting'], 'taking clients anywhere stops at the border');
+  assert.equal(summary({ area: 'SG' }), 'One practice in Singapore matches.');
+  assert.equal(summary({ area: 'MY', service: 'audit' }), 'One practice in Malaysia matches.');
+  assert.equal(summary({ area: 'UK' }), 'No practices in the United Kingdom match.');
 });
 
 test('hosts see what waits for a check first, oldest first, then everything else', async () => {
@@ -293,7 +306,7 @@ test('the hosts are told about a listing to check, and only the hosts', async ()
   const letter = listingQueuedLetter(['host@club.test'], listing, 'submitted', 'https://therestisaccountancy.com/admin/listings');
   assert.deepEqual(letter.to, ['host@club.test']);
   const { html, text } = await renderLetter(letter);
-  assert.ok(text.includes('Rahman & Co (Petaling Jaya, Selangor)'));
+  assert.ok(text.includes('Rahman & Co (Petaling Jaya, Selangor, Malaysia)'));
   assert.ok(html.includes('href="https://therestisaccountancy.com/admin/listings"'));
   assert.ok(!text.includes('hello@rahman.example'), 'the typed contact address is not where club mail goes');
 });
@@ -306,7 +319,7 @@ test('the member hears from the host who listed it, at their own address, with a
   assert.equal(letter.to, 'aina@firm.com.my');
   assert.equal(letter.from, 'Hazli from The Rest Is Accountancy');
   const { html } = await renderLetter(letter);
-  assert.ok(html.includes(`href="https://therestisaccountancy.com/directory?state=Selangor#listing-${aina.id}"`));
+  assert.ok(html.includes(`href="https://therestisaccountancy.com/directory?area=MY%2FSelangor#listing-${aina.id}"`));
 });
 
 test('approving a paused listing tells the member it shows once they unpause, and links to no entry', async () => {

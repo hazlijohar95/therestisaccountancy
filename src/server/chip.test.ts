@@ -21,20 +21,20 @@ test('a refused charge says whether the saved card is dead', async () => {
   assert.equal(error.cardRefused, true);
 });
 
-test('a checkout with savable methods asks CHIP to keep the card, and sends the member back', async () => {
+test('a checkout with savable methods asks CHIP to keep the card, in the currency it is priced in, and sends the member back', async () => {
   let sent: unknown = null;
   const recording = (async (_url: string | URL | Request, init?: RequestInit) => {
     sent = JSON.parse(String(init?.body));
     return new Response(JSON.stringify({ id: 'p1', status: 'created', checkout_url: 'https://gate.chip-in.asia/p/p1/' }), { status: 201 });
   }) as typeof fetch;
   const purchase = await chip({ secretKey: 'k', brandId: 'brand' }, recording).purchase({
-    email: 'aina@firm.com.my', name: 'Aina', product: 'Membership, one month', amount: 9900, reference: 'member-1', saveWith: ['visa', 'mastercard'],
+    email: 'aina@firm.com.my', name: 'Aina', product: 'Membership, one month', amount: { currency: 'SGD', minor: 9900 }, reference: 'member-1', saveWith: ['visa', 'mastercard'],
     callback: 'https://therestisaccountancy.com/chip/callback', back: { paid: 'https://x/paid', failed: 'https://x/failed' },
   });
   assert.equal(purchase.checkout_url, 'https://gate.chip-in.asia/p/p1/');
   assert.deepEqual(sent, {
     brand_id: 'brand', reference: 'member-1', client: { email: 'aina@firm.com.my', full_name: 'Aina' },
-    purchase: { currency: 'MYR', products: [{ name: 'Membership, one month', price: 9900 }] }, send_receipt: true,
+    purchase: { currency: 'SGD', products: [{ name: 'Membership, one month', price: 9900 }] }, send_receipt: true,
     success_callback: 'https://therestisaccountancy.com/chip/callback', force_recurring: true, payment_method_whitelist: ['visa', 'mastercard'],
     success_redirect: 'https://x/paid', failure_redirect: 'https://x/failed', cancel_redirect: 'https://x/failed',
   });

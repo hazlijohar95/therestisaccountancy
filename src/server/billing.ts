@@ -1,5 +1,6 @@
-import { DEFAULT_TERM, FIRST_MONTH_SEN, STOP_NOTE_MAX, STOP_REASONS, TERMS, terms, type StopReason, type Term } from '../data/membership.ts';
+import { DEFAULT_TERM, FIRST_MONTH, STOP_NOTE_MAX, STOP_REASONS, TERMS, terms, type StopReason, type Term } from '../data/membership.ts';
 import { adminEmails, ROLES, STATUS_SQL } from './club.ts';
+import type { Money } from '../data/money.ts';
 import { integer, oneOf, optionalText, text, type Db } from './db.ts';
 import { renewalOffLetter, type Letter } from './letters.ts';
 import type { Recipient } from './mailings.ts';
@@ -90,9 +91,9 @@ export function createBilling(db: Db, now: () => Date = () => new Date()) {
     joining,
     access: (memberId: number): Access => standing(memberId).access,
 
-    /** What a checkout for the term costs the member now, in sen: the first month at the joining price, anything else at the rate. */
-    price(memberId: number, term: Term): number {
-      return term === 'month' && joining(memberId) ? FIRST_MONTH_SEN : terms[term].sen;
+    /** What a checkout for the term costs the member now: the first month at the joining price, anything else at the rate. */
+    price(memberId: number, term: Term): Money {
+      return term === 'month' && joining(memberId) ? FIRST_MONTH : terms[term].amount;
     },
 
     /** Whether the member may open what membership pays for, the Floor's members' room included: an admin always, a member while paid or in grace. */
@@ -102,16 +103,17 @@ export function createBilling(db: Db, now: () => Date = () => new Date()) {
     },
 
     /**
-     * Notes a purchase made in CHIP for a member, before they pay it, with the amount CHIP was asked for in sen. The
+     * Notes a purchase made in CHIP for a member, before they pay it, with the amount CHIP was asked for. The
      * term is fixed here, and is the only thing that later decides how much time the payment adds or a refund takes off.
      */
-    opened(purchaseId: string, memberId: number, kind: PaymentKind, term: Term, amount: number): void {
-      db.prepare('INSERT INTO payments (purchase_id, member_id, kind, term, amount, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (purchase_id) DO NOTHING').run(
+    opened(purchaseId: string, memberId: number, kind: PaymentKind, term: Term, amount: Money): void {
+      db.prepare('INSERT INTO payments (purchase_id, member_id, kind, term, amount, currency, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (purchase_id) DO NOTHING').run(
         purchaseId,
         memberId,
         kind,
         term,
-        amount,
+        amount.minor,
+        amount.currency,
         iso(now()),
       );
     },

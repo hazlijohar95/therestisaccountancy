@@ -113,7 +113,7 @@ function Listings() {
                         <summary>
                           <span className={`serif ${s.practice}`}>{l.listing.practice}</span>{' '}
                           <span className="small">
-                            {l.listing.town}, {l.listing.state}
+                            {l.listing.town}, {l.listing.place.region}
                           </span>
                         </summary>
                         <ListingEntry listing={l.listing} />

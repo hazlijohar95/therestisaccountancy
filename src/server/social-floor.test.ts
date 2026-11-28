@@ -59,7 +59,7 @@ const world = (version = SCHEMA_VERSION) => {
   };
   /** Club membership paid for a month or a year from now. */
   const pay = (memberId: number, term: 'month' | 'year') => {
-    billing.opened(`p-${memberId}-${clock.getTime()}`, memberId, 'checkout', term, terms[term].sen);
+    billing.opened(`p-${memberId}-${clock.getTime()}`, memberId, 'checkout', term, terms[term].amount);
     assert.ok(billing.paid(`p-${memberId}-${clock.getTime()}`, false));
   };
   /** A member the club accepted from a join request, with a password set and no Social entry or handle. */
@@ -467,11 +467,10 @@ test('a paying member with no handle reads the members’ room, and claims a han
 });
 
 test('the club’s board moves into the members’ room; posts by removed members and deleted ones stay behind', async () => {
-  const w = world(SCHEMA_VERSION - 2); // The schema before the board moved: the CPE reminders column came after it.
+  const w = world(SCHEMA_VERSION - 3); // The schema before the board moved: the CPE reminders column, and payment currencies and listing countries, came after it.
   const aina = await w.joined('Aina', 'aina@firm.my', 'aina');
   const abu = await w.joined('Abu', 'abu@firm.my', 'abu');
   const tan = await w.clubJoined('Tan', 'tan@practice.my');
-  w.pay(aina.id, 'year');
   const sql = (statement: string, ...params: (string | number | null)[]) => w.db.prepare(statement).run(...params).lastInsertRowid;
   const thread = (author: number | null, title: string, removed: string | null = null) =>
     sql(`INSERT INTO threads (channel, title, author_id, created_at, last_post_at, removed_at) VALUES ('pricing', ?, ?, '2026-10-01T03:00:00Z', '2026-10-02T03:00:00Z', ?)`, title, author, removed);
@@ -495,6 +494,7 @@ test('the club’s board moves into the members’ room; posts by removed member
   sql(`INSERT INTO reply_notices (member_id, thread_id, sent_at) VALUES (?, ?, '2026-10-01T04:00:00Z')`, aina.id, kept);
 
   migrate(w.db);
+  w.pay(aina.id, 'year'); // After the upgrade: billing writes a column the older schema lacks, and moving the board reads no payments.
 
   const tables = w.db.prepare(`SELECT name FROM sqlite_master WHERE name IN ('threads', 'posts', 'reply_notices', 'floor_reply_notices')`).all().map((row) => row['name']);
   assert.deepEqual(tables, ['floor_reply_notices']);

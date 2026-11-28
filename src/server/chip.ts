@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import type { Money } from '../data/money.ts';
 
-/** CHIP Collect, the payment gateway. Amounts are in sen. Docs: https://docs.chip-in.asia/chip-collect */
+/** CHIP Collect, the payment gateway. Amounts are in the currency's smallest unit, such as sen. Docs: https://docs.chip-in.asia/chip-collect */
 const BASE = 'https://gate.chip-in.asia/api/v1';
 
 export interface ChipConfig {
@@ -14,7 +15,7 @@ const purchaseShape = z.object({
   checkout_url: z.string().nullish(),
   is_recurring_token: z.boolean().nullish(),
   reference: z.string().nullish(),
-  /** What is left to refund, in sen. Zero once refunded in full. */
+  /** What is left to refund, in the purchase's smallest unit. Zero once refunded in full. */
   refundable_amount: z.number().nullish(),
 });
 export type Purchase = z.infer<typeof purchaseShape>;
@@ -55,7 +56,7 @@ export function chip(config: ChipConfig, fetcher: typeof fetch = fetch) {
      * A purchase for one month. Given methods to save with, the payer must use one of them and CHIP keeps it for
      * renewals, charged later with charge(). Without, CHIP offers every method the brand accepts and keeps nothing.
      */
-    async purchase(input: { email: string; name: string; product: string; amount: number; reference: string; saveWith?: readonly string[]; callback: string; back?: { paid: string; failed: string } }): Promise<Purchase> {
+    async purchase(input: { email: string; name: string; product: string; amount: Money; reference: string; saveWith?: readonly string[]; callback: string; back?: { paid: string; failed: string } }): Promise<Purchase> {
       return purchaseShape.parse(
         await call('/purchases/', {
           method: 'POST',
@@ -63,7 +64,7 @@ export function chip(config: ChipConfig, fetcher: typeof fetch = fetch) {
             brand_id: config.brandId,
             reference: input.reference,
             client: { email: input.email, full_name: input.name },
-            purchase: { currency: 'MYR', products: [{ name: input.product, price: input.amount }] },
+            purchase: { currency: input.amount.currency, products: [{ name: input.product, price: input.amount.minor }] },
             send_receipt: true,
             success_callback: input.callback,
             ...(input.saveWith?.length ? { force_recurring: true, payment_method_whitelist: input.saveWith } : {}),
@@ -74,8 +75,8 @@ export function chip(config: ChipConfig, fetcher: typeof fetch = fetch) {
     },
 
     /** The methods the brand accepts that CHIP can charge again later (cards, when enabled). FPX is never one. */
-    async savableMethods(amount: number): Promise<string[]> {
-      const query = new URLSearchParams({ brand_id: config.brandId, currency: 'MYR', amount: String(amount), recurring: 'true' });
+    async savableMethods(amount: Money): Promise<string[]> {
+      const query = new URLSearchParams({ brand_id: config.brandId, currency: amount.currency, amount: String(amount.minor), recurring: 'true' });
       return z.object({ available_payment_methods: z.array(z.string()) }).parse(await call(`/payment_methods/?${query}`)).available_payment_methods;
     },
 

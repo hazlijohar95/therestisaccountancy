@@ -1,9 +1,10 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import type { FormEvent } from 'react';
-import { services, states } from '../../../src/data/directory.ts';
+import { services } from '../../../src/data/directory.ts';
 import { numberWord } from '../../../src/lib/format.ts';
 import { Page } from '../components/club/Page.tsx';
 import { ListingEntry } from '../components/club/ListingEntry.tsx';
+import { PlaceOptions } from '../components/club/PlaceOptions.tsx';
 import { Empty } from '../components/ui/Empty.tsx';
 import { Field, Form } from '../components/ui/Form.tsx';
 import { PageHead } from '../components/ui/PageHead.tsx';
@@ -16,16 +17,17 @@ import { clubTitle } from '../lib/title.ts';
 import s from './directory.module.css';
 
 export const Route = createFileRoute('/directory')({
-  validateSearch: (search: Record<string, unknown>): { state?: string; service?: string } => ({
-    ...(search['state'] !== undefined && { state: linkTextParam(search['state']) }),
+  /* Links from before listings had a country name a Malaysian state: ?state=Selangor. */
+  validateSearch: (search: Record<string, unknown>): { area?: string; service?: string } => ({
+    ...(search['area'] !== undefined ? { area: linkTextParam(search['area']) } : search['state'] !== undefined && { area: `MY/${linkTextParam(search['state'])}` }),
     ...(search['service'] !== undefined && { service: linkTextParam(search['service']) }),
   }),
-  loaderDeps: ({ search }) => ({ state: search.state ?? '', service: search.service ?? '' }),
+  loaderDeps: ({ search }) => ({ area: search.area ?? '', service: search.service ?? '' }),
   loader: ({ deps }) => directoryPage({ data: deps }),
   head: () => ({
     meta: [
       ...clubTitle('Find an accountant'),
-      { name: 'description', content: 'Accountants in practice across Malaysia who are members of The Rest Is Accountancy. Pick your state and the work you need, then contact them directly.' },
+      { name: 'description', content: 'Accountants in practice who are members of The Rest Is Accountancy. Pick where you are and the work you need, then contact them directly.' },
     ],
   }),
   component: Directory,
@@ -40,9 +42,9 @@ const checks = [
 ] as const;
 
 function Directory() {
-  const { total, matches, anywhere, summary, state, service } = Route.useLoaderData();
+  const { total, matches, anywhere, summary, area, areaName, country, service } = Route.useLoaderData();
   const navigate = useNavigate();
-  const filtered = state !== null || service !== null;
+  const filtered = area !== null || service !== null;
   const nothing = filtered && matches.length === 0 && anywhere.length === 0;
 
   /* Filtering stays in the page; the form still works as a plain GET before the page's script runs. */
@@ -53,8 +55,8 @@ function Directory() {
       const value = form.get(name);
       return typeof value === 'string' && value ? value : undefined;
     };
-    const next = { state: picked('state'), service: picked('service') };
-    void navigate({ to: '/directory', search: { ...(next.state && { state: next.state }), ...(next.service && { service: next.service }) }, hash: 'practices' });
+    const next = { area: picked('area'), service: picked('service') };
+    void navigate({ to: '/directory', search: { ...(next.area && { area: next.area }), ...(next.service && { service: next.service }) }, hash: 'practices' });
   };
 
   return (
@@ -62,7 +64,7 @@ function Directory() {
       <PageHead
         label="Find an accountant"
         title="Find an accountant for your business."
-        lead="Every practice here is run by a member of the club. Pick your state and the work you need, then contact them directly."
+        lead="Every practice here is run by a member of the club. Pick where you are and the work you need, then contact them directly."
         aside={total > 0 ? <Stat value={total} label={total === 1 ? 'practice listed' : 'practices listed'} /> : undefined}
       />
 
@@ -71,13 +73,11 @@ function Directory() {
           <Empty icon="users">No practices listed yet. Members are adding theirs, so check back soon.</Empty>
         ) : (
           <>
-            <Form key={`${state}|${service}`} method="get" action="/directory#practices" role="search" aria-label="Filter the practices" onSubmit={filter}>
-              <Field label="State" id="state">
-                <select className="input" id="state" name="state" defaultValue={state ?? ''}>
-                  <option value="">All of Malaysia</option>
-                  {states.map((name) => (
-                    <option key={name}>{name}</option>
-                  ))}
+            <Form key={`${area}|${service}`} method="get" action="/directory#practices" role="search" aria-label="Filter the practices" onSubmit={filter}>
+              <Field label="Where you are" id="area">
+                <select className="input" id="area" name="area" defaultValue={area ?? ''}>
+                  <option value="">Anywhere</option>
+                  <PlaceOptions areas />
                 </select>
               </Field>
               <Field label="The work you need" id="service">
@@ -106,11 +106,11 @@ function Directory() {
                   </a>
                 }
               >
-                Try another state or service.
+                Try another place or service.
               </Empty>
             )}
             {matches.length > 0 && (
-              <ol className={s.entries} aria-label={state ? `Practices in ${state}` : 'Practices'}>
+              <ol className={s.entries} aria-label={areaName ? `Practices in ${areaName}` : 'Practices'}>
                 {matches.map((listing) => (
                   <li key={listing.memberId}>
                     <ListingEntry listing={listing} />
@@ -121,7 +121,7 @@ function Directory() {
             {anywhere.length > 0 && (
               <>
                 <p className={`label ${s.group}`} id="anywhere-title">
-                  Based elsewhere, taking clients anywhere in Malaysia
+                  Based elsewhere, taking clients anywhere in {country}
                 </p>
                 <ol className={s.entries} aria-labelledby="anywhere-title">
                   {anywhere.map((listing) => (

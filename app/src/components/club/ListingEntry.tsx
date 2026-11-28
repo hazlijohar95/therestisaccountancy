@@ -1,4 +1,5 @@
 import { serviceBySlug } from '../../../../src/data/directory.ts';
+import { MARKETS } from '../../../../src/data/markets.ts';
 import type { PublicListing } from '../../../../src/server/listings.ts';
 import { Badge } from '../ui/Badge.tsx';
 import { Meta } from '../ui/List.tsx';
@@ -13,7 +14,7 @@ export function ListingEntry({ listing }: { listing: PublicListing }) {
     <article className={s.entry} id={anchor} aria-labelledby={`${anchor}-title`}>
       <header className={s.lede}>
         <p className={`${s.place} small`}>
-          {listing.town}, {listing.state}
+          {listing.town}, {listing.place.region}
         </p>
         <h3 className={`${s.practice} serif`} id={`${anchor}-title`}>
           {listing.practice}
@@ -21,7 +22,7 @@ export function ListingEntry({ listing }: { listing: PublicListing }) {
         <p>{listing.name}</p>
         {listing.remote && (
           <span>
-            <Badge tone="solid">Clients anywhere in Malaysia</Badge>
+            <Badge tone="solid">Clients anywhere in {MARKETS[listing.place.country].called}</Badge>
           </span>
         )}
       </header>

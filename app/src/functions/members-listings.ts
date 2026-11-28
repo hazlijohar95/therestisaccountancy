@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
-import { isServiceSlug, LISTING_LIMITS, states, type ServiceSlug } from '../../../src/data/directory.ts';
+import { isServiceSlug, LISTING_LIMITS, parseArea, type ServiceSlug } from '../../../src/data/directory.ts';
 import { tidy } from '../../../src/lib/text.ts';
 import { listingQueuedLetter } from '../../../src/server/listings.ts';
 import { email, oneLine } from '../lib/fields.ts';
@@ -29,13 +29,21 @@ const website = z
   .transform((value) => (/^[a-z][a-z\d+.-]*:/i.test(value) ? value : `https://${value}`))
   .pipe(z.url({ protocol: /^https$/, hostname: /^([a-z\d-]+\.)+[a-z]{2,}$/i, message: 'Enter the address of your website, like rahman.com.my. It must use https.' }));
 
+/** A region of a country, sent as "MY/Selangor". A whole country is not a place a practice can be. */
+const place = z.string().transform((value, ctx) => {
+  const area = parseArea(value);
+  if (typeof area === 'object') return area;
+  ctx.addIssue({ code: 'custom', message: 'Pick where your practice is.' });
+  return z.NEVER;
+});
+
 const service = z.custom<ServiceSlug>((value) => typeof value === 'string' && isServiceSlug(value), 'Pick from the list.');
 /** A field left blank is no answer, as the form sent it before. */
 const blankIsNone = <S extends z.ZodType>(schema: S) => z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 
 const listingInput = z.object({
   practice: line('the name of your practice', LISTING_LIMITS.practice),
-  state: z.enum(states, 'Pick the state your practice is in.'),
+  place,
   town: line('the town or city', LISTING_LIMITS.town),
   remote: z.boolean(),
   services: z.array(service).min(1, 'Pick at least one service.'),
@@ -53,7 +61,7 @@ const listingInput = z.object({
 /** The form as typed: every field a string, the boxes ticked or not. */
 export interface ListingForm {
   readonly practice: string;
-  readonly state: string;
+  readonly place: string;
   readonly town: string;
   readonly remote: boolean;
   readonly services: readonly string[];

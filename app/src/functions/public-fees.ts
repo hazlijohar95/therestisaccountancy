@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
-import { states } from '../../../src/data/directory.ts';
+import { MARKETS } from '../../../src/data/markets.ts';
 import { confidence, FEE_FIGURES, feeChoices, feeFigures, type FeeFigure } from '../../../src/data/fees.ts';
 import type { AnswerRefusal, Edition, Report } from '../../../src/server/fees.ts';
 import { check } from '../lib/access.server.ts';
@@ -49,7 +49,7 @@ const survey = z
     stage: picked(feeChoices.stage.slugs),
     years: picked(feeChoices.years.slugs),
     team: picked(feeChoices.team.slugs),
-    state: picked(states, 'Choose a state.'),
+    state: picked(MARKETS.MY.regions, 'Choose a state.'),
     niche: picked(feeChoices.niche.slugs, 'Choose yes or no.'),
     pricing: picked(feeChoices.pricing.slugs),
     hourly: fee('hourly'),

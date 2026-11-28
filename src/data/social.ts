@@ -1,4 +1,6 @@
 import { site } from './site.ts';
+import { MARKET_CODES } from './markets.ts';
+import { clubClock } from '../lib/club-time.ts';
 
 /*
  * Social: the public, free community at social.<domain>. These lists are what the code checks input against. Bodies own
@@ -138,7 +140,7 @@ export function roomOf(id: RoomId): Room {
 export const roomPath = (id: RoomId) => `/?room=${id}`;
 
 /** A post's jurisdiction: one we know, or 'Any' when the answer does not change at the border. */
-export const POST_JURISDICTIONS = ['MY', 'SG', 'AU', 'UK', 'Any'] as const;
+export const POST_JURISDICTIONS = [...MARKET_CODES, 'Any'] as const;
 export type PostJurisdiction = (typeof POST_JURISDICTIONS)[number];
 
 /** A jurisdiction as people read it. The code (MY) is for tags; this is for pickers and screen readers. */
@@ -181,7 +183,7 @@ export const SECTORS = ['Practice', 'Commercial', 'Academia', 'Public sector', '
 export type Sector = (typeof SECTORS)[number];
 
 /** Jurisdictions a member works in. Posts carry one too, or 'Any'. */
-export const JURISDICTIONS = ['MY', 'SG', 'AU', 'UK'] as const;
+export const JURISDICTIONS = MARKET_CODES;
 export type Jurisdiction = (typeof JURISDICTIONS)[number];
 
 /** Handles: lowercase letters, digits and underscores, 3 to 30 long. */
@@ -269,7 +271,7 @@ export type Area = (typeof AREAS)[number];
 /** The year an engagement ended: last year back to seven years ago, or earlier. A year that has not ended yet narrows it down. */
 export const EARLIER = 'Earlier';
 export const casebookYears = (now: Date): string[] => {
-  const year = new Date(now.getTime() + 8 * 3_600_000).getUTCFullYear();
+  const year = clubClock(now).getUTCFullYear();
   return [...Array.from({ length: 7 }, (_, i) => String(year - 1 - i)), EARLIER];
 };
 export const CASEBOOK_LIMITS = { note: 300 } as const;

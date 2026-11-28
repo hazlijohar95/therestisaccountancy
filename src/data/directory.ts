@@ -1,27 +1,6 @@
+import { isMarket, MARKETS, placeOf, type Market, type Place } from './markets.ts';
+
 /* The directory's fixed lists. Listings store the slugs, so a slug never changes once listings use it. */
-
-/** Malaysia's thirteen states and three federal territories, in alphabetical order. */
-export const states = [
-  'Johor',
-  'Kedah',
-  'Kelantan',
-  'Kuala Lumpur',
-  'Labuan',
-  'Melaka',
-  'Negeri Sembilan',
-  'Pahang',
-  'Perak',
-  'Perlis',
-  'Pulau Pinang',
-  'Putrajaya',
-  'Sabah',
-  'Sarawak',
-  'Selangor',
-  'Terengganu',
-] as const;
-export type State = (typeof states)[number];
-
-export const isState = (value: string): value is State => states.some((state) => state === value);
 
 export const services = [
   { slug: 'bookkeeping', label: 'Bookkeeping' },
@@ -52,6 +31,26 @@ export const LISTING_LIMITS = {
   note: 500,
 } as const;
 
-/** Where a listing sits in the public directory: its state's page, scrolled to the entry. */
-export const listingPath = (listing: { readonly memberId: number; readonly state: State }) =>
-  `/directory?${new URLSearchParams({ state: listing.state })}#listing-${listing.memberId}`;
+/** What the directory is filtered to: a whole country, or one region of it. */
+export type Area = Market | Place;
+
+/** "MY/Selangor": a place as a form sends it. */
+export const placeParam = ({ country, region }: Place) => `${country}/${region}`;
+
+/** The filter's value in a link: "MY" for a country, "MY/Selangor" for a region, "SG" for a country that is its one region. */
+export const areaParam = (area: Area) => (typeof area === 'string' ? area : MARKETS[area.country].regions.length === 1 ? area.country : placeParam(area));
+
+/** The area a filter or form value names, or undefined when it names none. */
+export function parseArea(value: string): Area | undefined {
+  const [country = '', region, ...rest] = value.split('/');
+  if (rest.length > 0) return undefined;
+  if (region === undefined) return isMarket(country) ? country : undefined;
+  return placeOf(country, region) ?? undefined;
+}
+
+/** As a sentence names it: "the United Kingdom" for a country, "Selangor" for a region. */
+export const areaName = (area: Area) => (typeof area === 'string' ? MARKETS[area].called : area.region);
+
+/** Where a listing sits in the public directory: its region's page, scrolled to the entry. */
+export const listingPath = (listing: { readonly memberId: number; readonly place: Place }) =>
+  `/directory?${new URLSearchParams({ area: areaParam(listing.place) })}#listing-${listing.memberId}`;

@@ -1,9 +1,10 @@
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { hostFirstName } from '../../../../src/data/authors.ts';
-import { LISTING_LIMITS, listingPath, services, states } from '../../../../src/data/directory.ts';
+import { LISTING_LIMITS, listingPath, placeParam, services } from '../../../../src/data/directory.ts';
 import type { Listing, SaveOutcome } from '../../../../src/server/listings.ts';
 import { ListingEntry } from '../../components/club/ListingEntry.tsx';
+import { PlaceOptions } from '../../components/club/PlaceOptions.tsx';
 import { FieldError } from '../../components/FieldError.tsx';
 import { Badge } from '../../components/ui/Badge.tsx';
 import { Check, Field, Form } from '../../components/ui/Form.tsx';
@@ -55,7 +56,7 @@ function ListingPage() {
   const [paused, setPaused] = useState<{ paused: boolean } | null>(null);
 
   const practice = save.field('practice');
-  const stateField = save.field('state');
+  const placeField = save.field('place');
   const town = save.field('town');
   const servicesField = save.field('services', { hint: 'services-hint' });
   const niche = save.field('niche', { hint: 'niche-hint' });
@@ -77,7 +78,7 @@ function ListingPage() {
     const form = new FormData(event.currentTarget);
     const result = await save.run({
       practice: formText(form, 'practice'),
-      state: formText(form, 'state'),
+      place: formText(form, 'place'),
       town: formText(form, 'town'),
       remote: form.has('remote'),
       services: form.getAll('services').map(String),
@@ -159,14 +160,12 @@ function ListingPage() {
           </Field>
 
           <div className={`pair ${s.pair}`}>
-            <Field label="State" id="state" field={stateField}>
-              <select className="input" id="state" name="state" required defaultValue={listing?.state ?? ''} {...stateField.input}>
+            <Field label="Where it is" id="place" field={placeField}>
+              <select className="input" id="place" name="place" required defaultValue={listing ? placeParam(listing.place) : ''} {...placeField.input}>
                 <option value="" disabled>
-                  Pick a state
+                  Pick a state or region
                 </option>
-                {states.map((state) => (
-                  <option key={state}>{state}</option>
-                ))}
+                <PlaceOptions />
               </select>
             </Field>
             <Field label="Town or city" id="town" field={town}>
@@ -174,7 +173,7 @@ function ListingPage() {
             </Field>
           </div>
 
-          <Check name="remote" defaultChecked={listing?.remote ?? false} label="I take clients anywhere in Malaysia" hint="You are shown to business owners in other states too." />
+          <Check name="remote" defaultChecked={listing?.remote ?? false} label="I take clients anywhere in my country" hint="You are shown to business owners in its other states and regions too." />
 
           {/* Not Choices: the fieldset itself is described by its hint and its error. */}
           <fieldset className={`field ${s.services}`} aria-describedby={servicesField.input['aria-describedby']}>

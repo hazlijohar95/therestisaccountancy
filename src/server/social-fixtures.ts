@@ -48,6 +48,7 @@ export function socialWorld() {
  * schema past it and runs the later migrations again. The board comes back empty, so running that migration again moves nothing.
  */
 export function unmergeBoard(db: Db): void {
+  db.exec('ALTER TABLE payments DROP COLUMN currency; ALTER TABLE listings DROP COLUMN country;');
   db.exec('ALTER TABLE members DROP COLUMN email_cpe;');
   db.exec(`
     DROP TABLE floor_reply_notices;

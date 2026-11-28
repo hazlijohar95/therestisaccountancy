@@ -1,19 +1,20 @@
-import { listingPath, services, states, type ServiceSlug, type State } from '../data/directory.ts';
+import { areaName, listingPath, services, type Area, type ServiceSlug } from '../data/directory.ts';
+import { MARKET_CODES, MARKETS, placeName, placeOf, type Place } from '../data/markets.ts';
 import { site } from '../data/site.ts';
 import { capitalised, firstName, numberWord } from '../lib/format.ts';
 import { waitingOf, type Waiting } from '../lib/waiting.ts';
 import { GRACE_MS } from './billing.ts';
 import { STATUS_SQL } from './club.ts';
-import { attempt, integer, oneOf, optionalText, text, type Db, type Row } from './db.ts';
+import { attempt, integer, optionalText, text, type Db, type Row } from './db.ts';
 import type { Letter, Line } from './letters.ts';
 import type { Result } from './result.ts';
 
 /** What a member writes about their practice. All of it is shown in the directory. */
 export interface ListingContent {
   readonly practice: string;
-  readonly state: State;
+  readonly place: Place;
   readonly town: string;
-  /** Takes clients anywhere in Malaysia, not only near the town. */
+  /** Takes clients anywhere in its country, not only near the town. */
   readonly remote: boolean;
   /** At least one, in the registry's order. */
   readonly services: readonly ServiceSlug[];
@@ -55,16 +56,16 @@ export const SAVE_OUTCOMES = ['submitted', 'resubmitted', 'updated', 'unchanged'
 export type SaveOutcome = (typeof SAVE_OUTCOMES)[number];
 
 export interface DirectoryFilter {
-  readonly state?: State | undefined;
+  readonly area?: Area | undefined;
   readonly service?: ServiceSlug | undefined;
 }
 
 export interface Directory {
   /** Every practice the public can see, before the filter. */
   readonly total: number;
-  /** Practices that match: in the state asked for, or anywhere when none is asked. Sorted by state, then practice. */
+  /** Practices that match: in the area asked for, or anywhere when none is asked. Sorted by country, region, then practice. */
   readonly matches: readonly PublicListing[];
-  /** With a state asked for: matching practices based elsewhere that take clients anywhere in Malaysia. */
+  /** With a region asked for: matching practices elsewhere in its country that take clients anywhere in it. */
   readonly anywhere: readonly PublicListing[];
 }
 
@@ -104,11 +105,17 @@ const reviewOf = (row: Row): Review => {
   return note === null ? { state: 'pending' } : { state: 'returned', note };
 };
 
+const placeOfRow = (row: Row): Place => {
+  const place = placeOf(text(row, 'country'), text(row, 'state'));
+  if (!place) throw new TypeError(`${text(row, 'country')} has no region ${text(row, 'state')}`);
+  return place;
+};
+
 const toPublic = (row: Row): PublicListing => ({
   memberId: integer(row, 'member_id'),
   name: text(row, 'name'),
   practice: text(row, 'practice'),
-  state: oneOf(row, 'state', states),
+  place: placeOfRow(row),
   town: text(row, 'town'),
   remote: integer(row, 'remote') === 1,
   services: servicesOf(row),
@@ -132,7 +139,8 @@ const toListing = (row: Row): Listing => ({
 const fingerprint = (content: ListingContent) =>
   JSON.stringify([
     content.practice,
-    content.state,
+    content.place.country,
+    content.place.region,
     content.town,
     content.remote,
     inOrder(content.services),
@@ -191,16 +199,17 @@ export function createListings(db: Db, now: () => Date = () => new Date()) {
               : 'unchanged';
         if (outcome !== 'unchanged') {
           db.prepare(
-            `INSERT INTO listings (member_id, practice, state, town, remote, services, niche, bio, qualifications, website, contact_email, updated_at, declared_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT (member_id) DO UPDATE SET practice = excluded.practice, state = excluded.state, town = excluded.town,
+            `INSERT INTO listings (member_id, practice, country, state, town, remote, services, niche, bio, qualifications, website, contact_email, updated_at, declared_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT (member_id) DO UPDATE SET practice = excluded.practice, country = excluded.country, state = excluded.state, town = excluded.town,
                remote = excluded.remote, services = excluded.services, niche = excluded.niche, bio = excluded.bio,
                qualifications = excluded.qualifications, website = excluded.website, contact_email = excluded.contact_email,
                updated_at = excluded.updated_at, declared_at = excluded.declared_at, approved_at = NULL, approved_by = NULL, returned_note = NULL`,
           ).run(
             memberId,
             content.practice,
-            content.state,
+            content.place.country,
+            content.place.region,
             content.town,
             content.remote ? 1 : 0,
             JSON.stringify(inOrder(content.services)),
@@ -226,20 +235,23 @@ export function createListings(db: Db, now: () => Date = () => new Date()) {
     },
 
     /**
-     * What the public sees, filtered. A state filter also finds practices based elsewhere that take clients anywhere in
-     * Malaysia, kept apart so the page can say which is which.
+     * What the public sees, filtered. A region filter also finds practices elsewhere in its country that take clients
+     * anywhere in it, kept apart so the page can say which is which.
      */
-    directory({ state, service }: DirectoryFilter): Directory {
+    directory({ area, service }: DirectoryFilter): Directory {
       const shown = db
         .prepare(`SELECT l.*, m.name FROM listings l JOIN members m ON m.id = l.member_id WHERE ${SHOWN} ORDER BY l.state, l.practice COLLATE NOCASE, l.member_id`)
         .all(iso(now()))
-        .map(toPublic);
+        .map(toPublic)
+        .sort((a, b) => MARKET_CODES.indexOf(a.place.country) - MARKET_CODES.indexOf(b.place.country));
       const offering = service ? shown.filter((l) => l.services.includes(service)) : shown;
-      if (!state) return { total: shown.length, matches: offering, anywhere: [] };
+      if (!area) return { total: shown.length, matches: offering, anywhere: [] };
+      if (typeof area === 'string') return { total: shown.length, matches: offering.filter((l) => l.place.country === area), anywhere: [] };
+      const inCountry = offering.filter((l) => l.place.country === area.country);
       return {
         total: shown.length,
-        matches: offering.filter((l) => l.state === state),
-        anywhere: offering.filter((l) => l.state !== state && l.remote),
+        matches: inCountry.filter((l) => l.place.region === area.region),
+        anywhere: inCountry.filter((l) => l.place.region !== area.region && l.remote),
       };
     },
 
@@ -266,12 +278,12 @@ export function createListings(db: Db, now: () => Date = () => new Date()) {
 }
 
 /** The count above the directory's results. Practices from elsewhere that take clients anywhere are counted apart. */
-export function directorySummary({ total, matches, anywhere }: Directory, { state, service }: DirectoryFilter): string {
+export function directorySummary({ total, matches, anywhere }: Directory, { area, service }: DirectoryFilter): string {
   const practices = (n: number) => `${capitalised(numberWord(n))} ${n === 1 ? 'practice' : 'practices'}`;
-  if (!state && !service) return `${practices(total)} ${total === 1 ? 'is' : 'are'} listed.`;
-  const here = `${practices(matches.length)}${state ? ` in ${state}` : ''} ${matches.length === 1 ? 'matches' : 'match'}.`;
-  if (anywhere.length === 0) return here;
-  return `${here} ${practices(anywhere.length)} based elsewhere ${anywhere.length === 1 ? 'takes' : 'take'} clients anywhere in Malaysia.`;
+  if (!area && !service) return `${practices(total)} ${total === 1 ? 'is' : 'are'} listed.`;
+  const here = `${practices(matches.length)}${area ? ` in ${areaName(area)}` : ''} ${matches.length === 1 ? 'matches' : 'match'}.`;
+  if (anywhere.length === 0 || typeof area !== 'object') return here;
+  return `${here} ${practices(anywhere.length)} based elsewhere ${anywhere.length === 1 ? 'takes' : 'take'} clients anywhere in ${MARKETS[area.country].called}.`;
 }
 
 /*
@@ -285,7 +297,7 @@ const fromHost = (host: { readonly name: string }) => `${firstName(host.name)} f
 
 /** Tells the admins a listing waits for a check. Only ever sent to them. */
 export function listingQueuedLetter(admins: readonly string[], listing: Listing, outcome: 'submitted' | 'resubmitted', adminUrl: string): Letter {
-  const place = `${listing.town}, ${listing.state}`;
+  const place = `${listing.town}, ${placeName(listing.place)}`;
   return {
     to: admins,
     subject: flat(outcome === 'submitted' ? `${listing.name} wants to be in the directory` : `${listing.name} changed their directory listing`),

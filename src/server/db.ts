@@ -643,6 +643,11 @@ const MIGRATIONS: readonly string[] = [
   `,
   /* CPE's deadline reminders: on unless the member stops them, like the other emails about their own activity. */
   `ALTER TABLE members ADD COLUMN email_cpe INTEGER NOT NULL DEFAULT 1 CHECK (email_cpe IN (0, 1));`,
+  /* Payments carry their currency and listings their country. Every row before this was in ringgit and in Malaysia. */
+  `
+  ALTER TABLE payments ADD COLUMN currency TEXT NOT NULL DEFAULT 'MYR';
+  ALTER TABLE listings ADD COLUMN country TEXT NOT NULL DEFAULT 'MY';
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

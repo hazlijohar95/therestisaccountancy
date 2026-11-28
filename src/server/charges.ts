@@ -63,7 +63,7 @@ export async function renew(gateway: Gateway, billing: Ledger, renewal: Renewal,
   for (const earlier of await billing.unpaid(renewal.memberId, 'renewal')) {
     if (await settle(gateway, billing, earlier)) return 'paid';
   }
-  const amount = terms[renewal.term].sen;
+  const amount = terms[renewal.term].amount;
   const purchase = await gateway.purchase({
     email: renewal.email,
     name: renewal.name,

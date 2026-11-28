@@ -107,7 +107,7 @@ test('with every queue stale, the nudge still fits in one incident', async () =>
   w.store.club.recordJoinRequest({ name: 'New Person', email: 'new@firm.com.my', stage: 'I run a practice' });
   w.store.listings.save(abu.id, {
     practice: 'Musa & Co',
-    state: 'Selangor',
+    place: { country: 'MY', region: 'Selangor' },
     town: 'Petaling Jaya',
     remote: false,
     services: ['bookkeeping'],

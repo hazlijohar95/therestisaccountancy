@@ -1,6 +1,6 @@
 /* The fee survey's questions and the rules for publishing its results. Responses store the slugs, so a label can be
    reworded at any time, but a slug never changes once responses use it. */
-import { states } from './directory.ts';
+import { MARKETS } from './markets.ts';
 
 export interface Option<S extends string> {
   readonly slug: S;
@@ -46,7 +46,8 @@ export const feeChoices = {
 export type ChoiceKey = keyof typeof feeChoices;
 export type Choice<K extends ChoiceKey> = (typeof feeChoices)[K]['slugs'][number];
 
-export const feeState = { label: 'Which state do you practise in?', options: states } as const;
+/** The survey asks about one Sdn Bhd client in ringgit, so it is Malaysian: another country needs its own client and bounds. */
+export const feeState = { label: 'Which state do you practise in?', options: MARKETS.MY.regions } as const;
 
 export const confidence = {
   label: 'How sure are you that your prices are right?',

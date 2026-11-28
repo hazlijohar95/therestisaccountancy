@@ -34,7 +34,7 @@ export const Route = createFileRoute('/dev-seed-admin')({
 
           await store.listings.save(aId, {
             practice: 'Member A & Co',
-            state: 'Selangor',
+            place: { country: 'MY', region: 'Selangor' },
             town: 'Petaling Jaya',
             remote: true,
             services: ['bookkeeping', 'company-tax'],

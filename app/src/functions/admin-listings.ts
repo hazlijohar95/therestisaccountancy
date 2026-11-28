@@ -26,7 +26,7 @@ const standing = (l: Listing): string => {
 
 /** A listing as the hosts' check shows it: the entry itself, where it stands, and where it is in the directory. */
 const forCheck = (l: Listing) => ({
-  listing: { memberId: l.memberId, name: l.name, practice: l.practice, state: l.state, town: l.town, remote: l.remote, services: l.services, niche: l.niche, bio: l.bio, qualifications: l.qualifications, website: l.website, contactEmail: l.contactEmail },
+  listing: { memberId: l.memberId, name: l.name, practice: l.practice, place: l.place, town: l.town, remote: l.remote, services: l.services, niche: l.niche, bio: l.bio, qualifications: l.qualifications, website: l.website, contactEmail: l.contactEmail },
   email: l.email,
   seen: l.updatedAt,
   review: l.review,

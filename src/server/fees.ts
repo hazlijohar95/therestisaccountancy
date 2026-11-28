@@ -1,7 +1,8 @@
-import { states, type State } from '../data/directory.ts';
+import { MARKETS, type Region } from '../data/markets.ts';
 import { confidence, FEE_FIGURES, feeChoices, GROUP_MIN, PUBLISH_MIN, type Choice, type Confidence, type FeeFigure } from '../data/fees.ts';
 import { attempt, count, integer, oneOf, optionalText, text, type Db, type Row } from './db.ts';
 import type { Result } from './result.ts';
+import { clubClock } from '../lib/club-time.ts';
 
 /** One person's answers. The form asks for nothing that says who they are, and nothing else is kept. */
 export interface FeeAnswers {
@@ -9,7 +10,7 @@ export interface FeeAnswers {
   readonly years: Choice<'years'>;
   readonly team: Choice<'team'>;
   readonly pricing: Choice<'pricing'>;
-  readonly state: State;
+  readonly state: Region<'MY'>;
   readonly niche: boolean;
   readonly confidence: Confidence;
   /** Whole ringgit, or null where they left it blank. At least one is given. */
@@ -80,10 +81,8 @@ export interface Report {
 export type PublishRefusal = 'too-few';
 export type AnswerRefusal = 'closed';
 
-const MALAYSIA_OFFSET_MS = 8 * 3_600_000;
-
 /** The edition an answer belongs to: the calendar year in Malaysia when it was given. */
-export const editionOf = (at: Date) => new Date(at.getTime() + MALAYSIA_OFFSET_MS).getUTCFullYear();
+export const editionOf = (at: Date) => clubClock(at).getUTCFullYear();
 
 /** The p-quantile of sorted values, interpolated linearly between neighbours, as Excel's PERCENTILE.INC does. */
 export function quantile(sorted: readonly number[], p: number): number {
@@ -179,7 +178,7 @@ const toResponse = (row: Row): FeeResponse => ({
   years: oneOf(row, 'years', feeChoices.years.slugs),
   team: oneOf(row, 'team', feeChoices.team.slugs),
   pricing: oneOf(row, 'pricing', feeChoices.pricing.slugs),
-  state: oneOf(row, 'state', states),
+  state: oneOf(row, 'state', MARKETS.MY.regions),
   niche: integer(row, 'niche') === 1,
   confidence: confidenceOf(row),
   fees: { hourly: figureOf(row, COLUMNS.hourly), bookkeeping: figureOf(row, COLUMNS.bookkeeping), taxReturn: figureOf(row, COLUMNS.taxReturn) },
