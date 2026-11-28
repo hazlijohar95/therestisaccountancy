@@ -1,6 +1,6 @@
 import { SocialLink } from './SocialLink.tsx';
 import type { ReactNode } from 'react';
-import { JURISDICTION_NAMES, ROOMS, trackNames } from '../../../../src/data/social.ts';
+import { jurisdictionName, ROOMS, trackNames } from '../../../../src/data/social.ts';
 import type { PostCard as Post } from '../../../../src/server/social-floor.ts';
 import { Ago } from './Ago.tsx';
 import { Avatar } from './Avatar.tsx';
@@ -44,9 +44,9 @@ export function PostCard({ post, full = false, signedIn, menu, children }: { pos
               <span>{trackNames[post.author.track]}</span>
               <Ago at={post.createdAt} />
               <span>{room}</span>
-              <span className="jur" title={JURISDICTION_NAMES[post.jurisdiction]}>
+              <span className="jur" title={jurisdictionName(post.jurisdiction)}>
                 <span aria-hidden="true">{post.jurisdiction}</span>
-                <span className="sr-only">{JURISDICTION_NAMES[post.jurisdiction]}</span>
+                <span className="sr-only">{jurisdictionName(post.jurisdiction)}</span>
               </span>
               {post.editedAt && <span>edited</span>}
             </span>

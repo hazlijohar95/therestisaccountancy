@@ -2,7 +2,7 @@ import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { SocialLink } from '../../components/social/SocialLink.tsx';
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { z } from 'zod';
-import { FEED_IDS, FEEDS, FLOOR_LIMITS, JURISDICTION_NAMES, POST_JURISDICTIONS, ROOM_IDS, roomPath, ROOMS, type Feed, type PostJurisdiction, type RoomId, type RoomLock } from '../../../../src/data/social.ts';
+import { FEED_IDS, FEEDS, FLOOR_LIMITS, jurisdictionName, POST_JURISDICTIONS, ROOM_IDS, roomPath, ROOMS, type Feed, type PostJurisdiction, type RoomId, type RoomLock } from '../../../../src/data/social.ts';
 import { tally } from '../../../../src/lib/format.ts';
 import type { PostCard as PostCardData } from '../../../../src/server/social-floor.ts';
 import { DRAFT_KEY } from '../../../../src/lib/drafts.ts';
@@ -111,13 +111,13 @@ function Floor() {
             <Menu className="room-pick" summary={roomName ?? 'All rooms'}>
               {roomLinks}
             </Menu>
-            <Menu summary={place ? JURISDICTION_NAMES[place] : 'All jurisdictions'}>
+            <Menu summary={place ? jurisdictionName(place) : 'All jurisdictions'}>
               <SocialLink className="menu-item" to="/social" search={link({ jurisdiction: null })} current={place === null}>
                 All jurisdictions
               </SocialLink>
               {POST_JURISDICTIONS.map((j) => (
                 <SocialLink key={j} className="menu-item" to="/social" search={link({ jurisdiction: j })} current={j === place}>
-                  {JURISDICTION_NAMES[j]}
+                  {jurisdictionName(j)}
                 </SocialLink>
               ))}
             </Menu>
@@ -430,7 +430,7 @@ function Compose({ dialog, rooms, room }: { dialog: RefObject<HTMLDialogElement 
             <select className="input" id="compose-jurisdiction" name="jurisdiction" value={draft.jurisdiction} onChange={(e) => change({ ...draft, jurisdiction: POST_JURISDICTIONS.find((j) => j === e.target.value) ?? draft.jurisdiction })} {...jurisdiction.input}>
               {POST_JURISDICTIONS.map((j) => (
                 <option key={j} value={j}>
-                  {JURISDICTION_NAMES[j]}
+                  {jurisdictionName(j)}
                 </option>
               ))}
             </select>

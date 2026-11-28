@@ -2,7 +2,7 @@ import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router';
 import { SocialLink } from '../../../components/social/SocialLink.tsx';
 import { useEffect, useState, type FormEvent } from 'react';
 import { z } from 'zod';
-import { FLOOR_LIMITS, JURISDICTION_NAMES, POST_JURISDICTIONS, roomOf, ROOMS, trackNames } from '../../../../../src/data/social.ts';
+import { FLOOR_LIMITS, jurisdictionName, POST_JURISDICTIONS, roomOf, ROOMS, trackNames } from '../../../../../src/data/social.ts';
 import { DRAFT_KEY } from '../../../../../src/lib/drafts.ts';
 import type { PostCard as Post, ReplyCard, Viewer } from '../../../../../src/server/social-floor.ts';
 import { Avatar } from '../../../components/social/Avatar.tsx';
@@ -240,7 +240,7 @@ function EditPost({ post }: { post: Post }) {
           <select className="input" id="edit-jurisdiction" name="jurisdiction" value={draft.jurisdiction} onChange={(e) => setDraft({ ...draft, jurisdiction: POST_JURISDICTIONS.find((j) => j === e.target.value) ?? draft.jurisdiction })}>
             {POST_JURISDICTIONS.map((j) => (
               <option key={j} value={j}>
-                {JURISDICTION_NAMES[j]}
+                {jurisdictionName(j)}
               </option>
             ))}
           </select>
