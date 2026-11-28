@@ -9,7 +9,7 @@ import {
   ROOM_IDS,
   roomOf,
   ROOMS,
-  type FeedFilter,
+  type Feed,
   type PostJurisdiction,
   type ReportReason,
   type ReportTarget,
@@ -98,7 +98,9 @@ export interface RoomSummary {
 
 export interface FeedQuery {
   readonly room: RoomId | null;
-  readonly filter: FeedFilter;
+  readonly feed: Feed;
+  /** Only posts tagged with this jurisdiction. Null for every jurisdiction. */
+  readonly jurisdiction: PostJurisdiction | null;
   readonly offset: number;
 }
 
@@ -335,7 +337,7 @@ export function createSocialFloor(db: Db, now: () => Date = () => new Date()) {
       );
       const rooms = ROOMS.map((room) => ({ id: room.id, name: room.name, locked: lockFor(viewer, room.access), posts: counted.get(room.id) ?? 0 }));
       const locked = query.room === null ? null : lockFor(viewer, roomOf(query.room).access);
-      if (locked || (query.filter === 'following' && viewer.memberId === null)) return { viewer, rooms, locked, posts: [], total: 0 };
+      if (locked || (query.feed === 'following' && viewer.memberId === null)) return { viewer, rooms, locked, posts: [], total: 0 };
 
       const where = [visible.sql];
       const params: Param[] = [...visible.params];
@@ -343,14 +345,15 @@ export function createSocialFloor(db: Db, now: () => Date = () => new Date()) {
         where.push('p.room = ?');
         params.push(query.room);
       }
-      if (query.filter === 'following') {
+      if (query.feed === 'following') {
         where.push('p.member_id IN (SELECT followee_id FROM follows WHERE follower_id = ?)');
         params.push(viewer.memberId);
-      } else if (query.filter === 'ticked') {
+      } else if (query.feed === 'ticked') {
         where.push(`EXISTS (SELECT 1 FROM floor_replies r WHERE r.post_id = p.id AND r.accepted = 1 AND ${VISIBLE_REPLY('r')} AND ${sealedSql('r.member_id')})`);
-      } else if (query.filter !== 'all') {
+      }
+      if (query.jurisdiction) {
         where.push('p.jurisdiction = ?');
-        params.push(query.filter);
+        params.push(query.jurisdiction);
       }
       const clause = where.join(' AND ');
       const total = count(db.prepare(`SELECT count(*) AS n FROM floor_posts p WHERE ${clause}`).get(...params));

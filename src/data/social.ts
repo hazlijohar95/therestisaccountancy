@@ -144,18 +144,14 @@ export type PostJurisdiction = (typeof POST_JURISDICTIONS)[number];
 /** Post and reply limits, shared by the forms and the server. Authors can edit for the first quarter hour. */
 export const FLOOR_LIMITS = { titleMin: 8, title: 140, body: 10_000, editMinutes: 15, pageSize: 20 } as const;
 
-/** The Floor's filters, beside the rooms. */
-export const FEED_FILTERS = [
+/** Which posts the Floor shows: everyone's, from people you follow, or ones a member with the seal answered. */
+export const FEEDS = [
   { id: 'all', label: 'All' },
   { id: 'following', label: 'Following' },
   { id: 'ticked', label: 'Ticked answers' },
-  { id: 'MY', label: 'MY' },
-  { id: 'SG', label: 'SG' },
-  { id: 'AU', label: 'AU' },
-  { id: 'UK', label: 'UK' },
-  { id: 'Any', label: 'Any' },
 ] as const;
-export type FeedFilter = (typeof FEED_FILTERS)[number]['id'];
+export type Feed = (typeof FEEDS)[number]['id'];
+export const FEED_IDS = FEEDS.map((feed) => feed.id);
 
 /** What can be reported, and why. A person on the team reads every report. */
 export const REPORT_TARGETS = ['post', 'reply', 'profile'] as const;

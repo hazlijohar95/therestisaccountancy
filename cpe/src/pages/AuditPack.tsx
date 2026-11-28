@@ -1,6 +1,7 @@
 import { Button } from "@base-ui/react/button";
 import { Download } from "../components/Icons.tsx";
 import { formatDay, mytDate, yearOf } from "../domain/calendar.ts";
+import { isSample } from "../domain/facts.ts";
 import { checkName, entriesOf, ethicsMinutes, headline, hours } from "../domain/ledger.ts";
 import { activities, evaluate } from "../domain/mia.ts";
 import { activityNames, itemOf } from "../domain/subjects.ts";
@@ -19,7 +20,7 @@ export function AuditPack({ year }: { year: number }) {
   const standing = evaluate(lines, state.profile, year);
   const answer = headline(standing, year, today);
   const inYear = lines.filter((l) => yearOf(l.date) === year);
-  const certificates = state.certificates.filter((c) => yearOf(mytDate(new Date(c.issuedAt))) === year);
+  const certificates = state.certificates.filter((c) => !isSample(c.courseId) && yearOf(mytDate(new Date(c.issuedAt))) === year);
   const logged = inYear.filter((l) => !l.certificateId);
   const { miaNumber } = state.profile;
   const { company } = state.settings;

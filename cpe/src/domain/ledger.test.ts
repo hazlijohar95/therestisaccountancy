@@ -162,3 +162,10 @@ test("a CSV cell a spreadsheet would run as a formula is written as text", () =>
   assert.match(csv, /"'=HYPERLINK\(""https:\/\/evil\.example"",""Open""\)"/);
   assert.match(csv, /"'@SUM\(1\)"/);
 });
+
+test("a sample course's certificate is no CPE: it adds nothing to the year and is never listed to declare", () => {
+  const real = certificate("2026-05-01T02:00:00.000Z");
+  const sample = certificate("2026-05-02T02:00:00.000Z", { courseId: "hour-worth" });
+  const lines = entriesOf(state({ certificates: [sample, real] }));
+  assert.deepEqual(lines.map((l) => l.certificateId), [real.id]);
+});

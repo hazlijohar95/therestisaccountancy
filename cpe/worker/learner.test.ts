@@ -27,7 +27,7 @@ const seminar = (date: string, hours = 2, ethics = 0): Omit<LoggedEntry, "id" | 
   tags: ethics ? { ethics: ethics * 60 } : {},
 });
 
-/** A learner on a fake clock, and a course built from the first seeded sample. */
+/** A learner on a fake clock, and a course built from the first seeded sample, under an id of its own so it counts as real CPE. */
 function world() {
   let clock = Date.parse("2026-11-26T10:00:00Z");
   const now = () => new Date(clock);
@@ -36,7 +36,7 @@ function world() {
   catalogue.seed();
   const p = catalogue.latest()[0]!;
   const course: Assessed = {
-    courseId: p.courseId,
+    courseId: "ethics-method",
     version: p.version,
     duration: p.audio.duration,
     checkpoints: p.script.checkpoints.length,

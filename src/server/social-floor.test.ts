@@ -71,7 +71,7 @@ const world = (version = SCHEMA_VERSION) => {
     assert.ok(accepted);
     return accepted.member;
   };
-  const feed = (viewerId: number | null, changes: Partial<Parameters<typeof floor.feed>[1]> = {}) => floor.feed(viewerId, { room: null, filter: 'all', offset: 0, ...changes });
+  const feed = (viewerId: number | null, changes: Partial<Parameters<typeof floor.feed>[1]> = {}) => floor.feed(viewerId, { room: null, feed: 'all', jurisdiction: null, offset: 0, ...changes });
   const titles = (viewerId: number | null, changes: Partial<Parameters<typeof floor.feed>[1]> = {}) => feed(viewerId, changes).posts.map((p) => p.title);
   return { db, club, billing, mailings, profiles, claims, floor, notifications, host, joined, clubJoined, seal, licence, pay, feed, titles, later: (ms: number) => (clock = new Date(clock.getTime() + ms)) };
 };
@@ -120,20 +120,21 @@ test('the feed filters by room, following, jurisdiction and ticked answers, and 
   value(w.floor.post(abu.id, draft({ room: 'study', jurisdiction: 'Any', title: 'How to pass SBR first time' })));
 
   assert.deepEqual(w.titles(aina.id, { room: 'careers' }), ['Moving from audit to FP&A']);
-  assert.deepEqual(w.titles(aina.id, { filter: 'SG' }), ['Moving from audit to FP&A']);
-  assert.deepEqual(w.titles(aina.id, { filter: 'Any' }), ['How to pass SBR first time']);
-  assert.deepEqual(w.titles(aina.id, { filter: 'following' }), []);
-  assert.deepEqual(w.titles(null, { filter: 'following' }), []);
+  assert.deepEqual(w.titles(aina.id, { jurisdiction: 'SG' }), ['Moving from audit to FP&A']);
+  assert.deepEqual(w.titles(aina.id, { jurisdiction: 'Any' }), ['How to pass SBR first time']);
+  assert.deepEqual(w.titles(aina.id, { feed: 'following' }), []);
+  assert.deepEqual(w.titles(null, { feed: 'following' }), []);
   value(w.profiles.follow(aina.id, 'abu'));
-  assert.deepEqual(w.titles(aina.id, { filter: 'following' }), ['How to pass SBR first time', 'Moving from audit to FP&A']);
+  assert.deepEqual(w.titles(aina.id, { feed: 'following' }), ['How to pass SBR first time', 'Moving from audit to FP&A']);
+  assert.deepEqual(w.titles(aina.id, { feed: 'following', jurisdiction: 'SG' }), ['Moving from audit to FP&A'], 'a feed and a jurisdiction narrow together');
   assert.deepEqual(w.feed(aina.id).rooms.find((r) => r.id === 'careers')?.posts, 1);
 
   const fromAbu = value(w.floor.reply(abu.id, mine.id, { body: 'Service tax applies.', correction: false }, SITE));
   value(w.floor.accept(aina.id, fromAbu.id));
-  assert.deepEqual(w.titles(aina.id, { filter: 'ticked' }), [], 'an answer from someone without the seal is not a ticked answer');
+  assert.deepEqual(w.titles(aina.id, { feed: 'ticked' }), [], 'an answer from someone without the seal is not a ticked answer');
   const fromSiti = value(w.floor.reply(siti.id, mine.id, { body: 'Service tax at 8%, from March 2024.', correction: false }, SITE));
   value(w.floor.accept(aina.id, fromSiti.id));
-  assert.deepEqual(w.titles(aina.id, { filter: 'ticked' }), ['GST on imported services']);
+  assert.deepEqual(w.titles(aina.id, { feed: 'ticked' }), ['GST on imported services']);
 
   for (let i = 0; i < 20; i++) value(w.floor.post(abu.id, draft({ title: `Question number ${i + 1}` })));
   const first = w.feed(aina.id);

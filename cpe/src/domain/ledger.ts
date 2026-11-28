@@ -4,6 +4,7 @@
  */
 import { daysToYearEnd, mytDate, yearOf, type MytDate } from "./calendar.ts";
 import { activities, evaluate, rulesetFor, type Check, type Entry, type Standing } from "./mia.ts";
+import { isSample } from "./facts.ts";
 import type { AppState } from "./progress.ts";
 import { itemOf } from "./subjects.ts";
 
@@ -15,10 +16,13 @@ export interface LedgerLine extends Entry {
   readonly certificateId?: string;
 }
 
-/** Every entry on the record, oldest first. A certificate counts on the Malaysian day it was issued. */
+/**
+ * Every entry on the record, oldest first. A certificate counts on the Malaysian day it was issued. A sample course's
+ * certificate is no CPE at all, so it is not an entry: not in the totals, the reminders, the report or the MIA portal list.
+ */
 export function entriesOf(state: Pick<AppState, "certificates" | "logged" | "declared">): LedgerLine[] {
   const declared = new Set(state.declared);
-  const earned: LedgerLine[] = state.certificates.map((c) => ({
+  const earned: LedgerLine[] = state.certificates.filter((c) => !isSample(c.courseId)).map((c) => ({
     id: c.id,
     date: mytDate(new Date(c.issuedAt)),
     minutes: Math.round(c.credits * 60),

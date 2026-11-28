@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
-import { FEED_FILTERS, FLOOR_LIMITS, POST_JURISDICTIONS, reasonsFor, REPORT_NOTE_MAX, REPORT_REASON_IDS, REPORT_TARGETS, ROOM_IDS, ROOMS, type FeedFilter, type RoomId } from '../../../src/data/social.ts';
+import { FEEDS, FLOOR_LIMITS, POST_JURISDICTIONS, reasonsFor, REPORT_NOTE_MAX, REPORT_REASON_IDS, REPORT_TARGETS, ROOM_IDS, ROOMS, type Feed, type PostJurisdiction, type RoomId } from '../../../src/data/social.ts';
 import { pageCount } from '../../../src/lib/paging.ts';
 import { SEARCH_MAX } from '../../../src/lib/search.ts';
 import type { AcceptRefusal, EditRefusal, PostRefusal, RemoveRefusal, ReplyRefusal, ReportRefusal, ThreadSort, UsefulRefusal } from '../../../src/server/social-floor.ts';
@@ -94,7 +94,8 @@ const ownAvatar = async (memberId: number) =>
 
 export interface FloorQuery {
   readonly room: RoomId | null;
-  readonly filter: FeedFilter;
+  readonly feed: Feed;
+  readonly jurisdiction: PostJurisdiction | null;
   readonly page: number;
 }
 
@@ -104,10 +105,11 @@ export const floorPage = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     const member = await currentMember();
     const room = ROOMS.find((r) => r.id === data.room)?.id ?? null;
-    const filter = FEED_FILTERS.find((f) => f.id === data.filter)?.id ?? 'all';
+    const feedId = FEEDS.find((f) => f.id === data.feed)?.id ?? 'all';
+    const jurisdiction = POST_JURISDICTIONS.find((j) => j === data.jurisdiction) ?? null;
     const offset = (data.page - 1) * FLOOR_LIMITS.pageSize;
     const { feed, week } = await withStore(async (store) => {
-      const feed = await store.socialFloor.feed(member?.id ?? null, { room, filter, offset });
+      const feed = await store.socialFloor.feed(member?.id ?? null, { room, feed: feedId, jurisdiction, offset });
       const view = await store.socialProblems.view(member?.id ?? null, null);
       return {
         feed: { rooms: feed.rooms, locked: feed.locked, posts: feed.posts, total: feed.total },
