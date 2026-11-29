@@ -1,8 +1,8 @@
 import { createFileRoute, notFound, useNavigate, useRouterState } from '@tanstack/react-router';
 import { SocialLink } from '../../../components/social/SocialLink.tsx';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { z } from 'zod';
-import { FLOOR_LIMITS, jurisdictionName, POST_JURISDICTIONS, roomOf, ROOMS, trackNames } from '../../../../../src/data/social.ts';
+import { FLOOR_LIMITS, jurisdictionName, POST_JURISDICTIONS, roomOf, ROOMS, trackNames, type RoomId, type Track } from '../../../../../src/data/social.ts';
 import { DRAFT_KEY } from '../../../../../src/lib/drafts.ts';
 import type { PostCard as Post, ReplyCard, Viewer } from '../../../../../src/server/social-floor.ts';
 import { Avatar } from '../../../components/social/Avatar.tsx';
@@ -17,6 +17,7 @@ import { PostText } from '../../../components/PostText.tsx';
 import { useReport } from '../../../components/social/ReportDialog.tsx';
 import { pageStatus } from '../../../components/social/status.ts';
 import { UsefulButton } from '../../../components/social/UsefulButton.tsx';
+import { WhoToFollow, type Person } from '../../../components/social/WhoToFollow.tsx';
 import { FieldError } from '../../../components/FieldError.tsx';
 import { useAction } from '../../../components/useAction.ts';
 import { acceptReply, editFloorPost, editFloorReply, floorReply, removeFloorPost, removeFloorReply, threadPage, unacceptReply } from '../../../functions/social-floor.ts';
@@ -53,28 +54,47 @@ export const Route = createFileRoute('/social/post/$id')({
   ),
 });
 
-function Back() {
+/** The thread in the Floor's own layout: a header that leads back, the sheet, and who to follow beside it. */
+function Frame({ room, people, signedIn, children }: { room: RoomId | null; people: readonly Person[]; signedIn: boolean; children: ReactNode }) {
   return (
-    <SocialLink className="back" to="/social">
-      <svg aria-hidden="true">
-        <use href="#i-back" />
-      </svg>
-      Floor
-    </SocialLink>
+    <div className="page floor thread">
+      <section className="stream" aria-label="Thread">
+        <div className="stream-head">
+          <div className="thread-title">
+            <SocialLink className="back" to="/social" aria-label="Back to the Floor">
+              <svg aria-hidden="true">
+                <use href="#i-back" />
+              </svg>
+            </SocialLink>
+            <p className="head-title">Thread</p>
+          </div>
+          {room && (
+            <SocialLink className="menu-pick" to="/social" search={{ room }}>
+              {roomOf(room).name}
+            </SocialLink>
+          )}
+        </div>
+        {children}
+      </section>
+      <aside className="rail" aria-label="People to follow">
+        <WhoToFollow people={people} signedIn={signedIn} />
+      </aside>
+    </div>
   );
 }
 
 function Gone() {
   return (
-    <div className="page thread">
-      <Back />
-      <div className="card empty">
-        <h1 className="head">That post isn’t here any more.</h1>
-        <SocialLink className="btn sm" to="/social">
-          Back to the Floor
-        </SocialLink>
+    <Frame room={null} people={[]} signedIn={false}>
+      <div className="feed">
+        <div className="empty">
+          <h1 className="head">That post isn’t here any more.</h1>
+          <SocialLink className="btn sm" to="/social">
+            Back to the Floor
+          </SocialLink>
+        </div>
       </div>
-    </div>
+    </Frame>
   );
 }
 
@@ -109,44 +129,44 @@ function Thread() {
 
   if (view.state === 'locked')
     return (
-      <div className="page thread">
-        <Back />
-        {view.locked === 'licensed' ? (
-          <div className="card empty">
-            <h1 className="head">This post is in the Practitioners’ room.</h1>
-            <p>Practitioners talk shop there. It needs a ticked licence to read.</p>
-            {view.signedIn ? (
-              <a className="btn sm" href={socialHref('/verify?step=licence')}>
-                Get ticked
+      <Frame room={view.room} people={view.people} signedIn={view.signedIn}>
+        <div className="feed">
+          {view.locked === 'licensed' ? (
+            <div className="empty">
+              <h1 className="head">This post is in the Practitioners’ room.</h1>
+              <p>Practitioners talk shop there. It needs a ticked licence to read.</p>
+              {view.signedIn ? (
+                <a className="btn sm" href={socialHref('/verify?step=licence')}>
+                  Get ticked
+                </a>
+              ) : (
+                <a className="btn sm" href={signIn}>
+                  Sign in
+                </a>
+              )}
+            </div>
+          ) : (
+            <div className="empty">
+              <h1 className="head">This post is in the Members’ room.</h1>
+              <p>The Members’ room is for club members. Join the club to read it and post there.</p>
+              <a className="btn sm" href={clubHref('/join')}>
+                Join the club
               </a>
-            ) : (
-              <a className="btn sm" href={signIn}>
-                Sign in
-              </a>
-            )}
-          </div>
-        ) : (
-          <div className="card empty">
-            <h1 className="head">This post is in the Members’ room.</h1>
-            <p>The Members’ room is for club members. Join the club to read it and post there.</p>
-            <a className="btn sm" href={clubHref('/join')}>
-              Join the club
-            </a>
-            {!view.signedIn && (
-              <p className="small">
-                Already in the club? <a href={signIn}>Sign in</a>.
-              </p>
-            )}
-          </div>
-        )}
-      </div>
+              {!view.signedIn && (
+                <p className="small">
+                  Already in the club? <a href={signIn}>Sign in</a>.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </Frame>
     );
 
-  const { post, replies, viewer, signedIn } = view;
+  const { post, replies, viewer, signedIn, people, own } = view;
   const sort = search.sort ?? 'top';
   return (
-    <div className="page thread">
-      <Back />
+    <Frame room={post.room} people={people} signedIn={signedIn}>
       {search.posted === 1 && (
         <p className="note" role="status">
           Posted to the Floor.
@@ -161,7 +181,7 @@ function Thread() {
       <div className="feed">
         {search.edit === 'post' && post.editable ? <EditPost post={post} /> : <ThreadPost post={post} viewer={viewer} signedIn={signedIn} />}
         {viewer.hasHandle ? (
-          <ReplyForm post={post} sealed={viewer.sealed} />
+          <ReplyForm post={post} sealed={viewer.sealed} own={own} />
         ) : (
           <p className="composer small">
             {signedIn ? (
@@ -177,8 +197,8 @@ function Thread() {
         )}
         <section className="replies" id="replies" aria-labelledby="replies-title">
           <header className="replies-head">
-            <h2 className="kicker" id="replies-title">
-              {plural(replies.length, 'reply', 'replies')}
+            <h2 className="replies-title" id="replies-title">
+              {replies.length ? plural(replies.length, 'reply', 'replies') : 'Replies'}
             </h2>
             {replies.length > 1 && (
               <nav className="tabs sm" aria-label="Sort replies">
@@ -191,13 +211,14 @@ function Thread() {
               </nav>
             )}
           </header>
-          {replies.map((reply) => (
-            <Reply key={reply.id} reply={reply} post={post} viewer={viewer} signedIn={signedIn} editing={search.edit === `reply-${reply.id}`} />
-          ))}
+          {replies.length ? (
+            replies.map((reply) => <Reply key={reply.id} reply={reply} post={post} viewer={viewer} signedIn={signedIn} editing={search.edit === `reply-${reply.id}`} />)
+          ) : (
+            <p className="replies-empty">No replies yet. {post.mine ? 'People who know answer here.' : 'Say what you’d do, and why.'}</p>
+          )}
         </section>
       </div>
-      <p className="small">In {roomOf(post.room).name}. Ticks confirm credentials. They never vouch for advice.</p>
-    </div>
+    </Frame>
   );
 }
 
@@ -473,7 +494,7 @@ function EditReply({ reply, postId }: { reply: ReplyCard; postId: number }) {
   );
 }
 
-function ReplyForm({ post, sealed }: { post: Post; sealed: boolean }) {
+function ReplyForm({ post, sealed, own }: { post: Post; sealed: boolean; own: { name: string; track: Track; sealed: boolean } | null }) {
   const [body, setBody] = useState('');
   const [correction, setCorrection] = useState(false);
   const send = useAction(floorReply);
@@ -497,26 +518,27 @@ function ReplyForm({ post, sealed }: { post: Post; sealed: boolean }) {
   const field = send.field('body', { id: 'reply-body-error' });
   return (
     <form className="reply-form" method="POST" onSubmit={submit} noValidate>
-      <label htmlFor="reply-body" className="sr-only">
-        Your reply
-      </label>
-      <textarea className="input" id="reply-body" name="body" rows={2} maxLength={FLOOR_LIMITS.body} placeholder={`Reply to ${post.author.name}`} value={body} onChange={(e) => setBody(e.target.value)} {...field.input} />
-      <FieldError field={field} />
-      {sealed && (
-        <label className="check">
-          <input type="checkbox" name="correction" checked={correction} onChange={(e) => setCorrection(e.target.checked)} />
-          <span>
-            <b>This corrects the post</b>
-            It shows in red on the post, as a correction from a member with the seal.
-          </span>
+      {own && <Avatar name={own.name} track={own.track} size="sm" />}
+      <div className="reply-field">
+        <label htmlFor="reply-body" className="sr-only">
+          Your reply
         </label>
-      )}
-      <div className="row-end">
-        <span className="small">Say what you’d do and why. Cite the standard or section if you lean on one.</span>
-        <button className="btn sm" type="submit">
-          Reply
-        </button>
+        <textarea id="reply-body" name="body" rows={1} maxLength={FLOOR_LIMITS.body} placeholder={`Reply to ${post.author.name}`} value={body} onChange={(e) => setBody(e.target.value)} {...field.input} />
+        <FieldError field={field} />
+        {sealed && (
+          <label className="check">
+            <input type="checkbox" name="correction" checked={correction} onChange={(e) => setCorrection(e.target.checked)} />
+            <span>
+              <b>This corrects the post</b>
+              It shows in red on the post, as a correction from a member with the seal.
+            </span>
+          </label>
+        )}
+        <span className="small hint">Say what you’d do and why. Cite the standard or section if you lean on one.</span>
       </div>
+      <button className="btn sm" type="submit">
+        Reply
+      </button>
     </form>
   );
 }

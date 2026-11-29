@@ -7,6 +7,7 @@ import { tally } from '../../../../src/lib/format.ts';
 import type { PostCard as PostCardData } from '../../../../src/server/social-floor.ts';
 import { DRAFT_KEY } from '../../../../src/lib/drafts.ts';
 import { Avatar } from '../../components/social/Avatar.tsx';
+import { WhoToFollow } from '../../components/social/WhoToFollow.tsx';
 import { useSignInHref } from '../../components/social/here.ts';
 import { NoticeLine, NoticeProvider } from '../../components/social/Notice.tsx';
 import { Menu, MenuButton } from '../../components/social/Menu.tsx';
@@ -31,6 +32,8 @@ export const Route = createFileRoute('/social/')({
     /* Anything past the last page goes to the last page; huge numbers stop at a page SQLite can still offset to. */
     page: z.number().int().positive().transform((n) => Math.min(n, 1_000_000)).optional().catch(undefined),
     done: z.literal('deleted').optional().catch(undefined),
+    /* The dock's Ask the Floor button: opens the composer, then leaves the address. */
+    compose: z.literal(true).optional().catch(undefined),
   }),
   loaderDeps: ({ search }) => ({ room: search.room ?? null, feed: search.feed ?? ('all' as const), jurisdiction: search.jurisdiction ?? null, page: search.page ?? 1 }),
   loader: async ({ deps }) => {
@@ -51,7 +54,7 @@ export const Route = createFileRoute('/social/')({
 });
 
 function Floor() {
-  const { feed, pages, week, signedIn, own } = Route.useLoaderData();
+  const { feed, pages, week, people, signedIn, own } = Route.useLoaderData();
   const search = Route.useSearch();
   const room: RoomId | null = search.room ?? null;
   const show: Feed = search.feed ?? 'all';
@@ -59,6 +62,12 @@ function Floor() {
   const page = search.page ?? 1;
   const signIn = useSignInHref();
   const compose = useRef<HTMLDialogElement>(null);
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!search.compose) return;
+    if (own) compose.current?.showModal();
+    void navigate({ to: '/social', search: { ...search, compose: undefined }, replace: true });
+  }, [search, own, navigate]);
   const roomName = room ? ROOMS.find((r) => r.id === room)?.name : null;
   /* The Floor with one choice changed and the others kept, back on the first page. */
   const link = (change: { room?: RoomId | null; feed?: Feed; jurisdiction?: PostJurisdiction | null }) => {
@@ -73,15 +82,10 @@ function Floor() {
     ...feed.rooms.map((r) => (
       <SocialLink key={r.id} className="room menu-item" to="/social" search={link({ room: r.id })} current={r.id === room}>
         <span>{r.name}</span>
-        {r.locked ? (
+        {r.locked && (
           <svg role="img" aria-label={LOCK_LABEL[r.locked]}>
             <use href="#i-lock" />
           </svg>
-        ) : (
-          <span className="n">
-            {r.posts}
-            <span className="sr-only"> {r.posts === 1 ? 'post' : 'posts'}</span>
-          </span>
         )}
       </SocialLink>
     )),
@@ -89,17 +93,26 @@ function Floor() {
 
   return (
     <div className="page floor">
-      <nav className="rooms" aria-labelledby="rooms-title">
-        <p className="kicker" id="rooms-title">
-          Rooms
-        </p>
-        {roomLinks}
-      </nav>
       <section className="stream" aria-labelledby="floor-title">
         <h1 className="sr-only" id="floor-title">
           {roomName ?? 'Floor'}
         </h1>
         <div className="stream-head">
+          <Menu className="title-pick" summary={roomName ?? 'Floor'}>
+            {roomLinks}
+          </Menu>
+          <Menu summary={place ? jurisdictionName(place) : 'All jurisdictions'}>
+            <SocialLink className="menu-item" to="/social" search={link({ jurisdiction: null })} current={place === null}>
+              All jurisdictions
+            </SocialLink>
+            {POST_JURISDICTIONS.map((j) => (
+              <SocialLink key={j} className="menu-item" to="/social" search={link({ jurisdiction: j })} current={j === place}>
+                {jurisdictionName(j)}
+              </SocialLink>
+            ))}
+          </Menu>
+        </div>
+        <div className="feed">
           <nav className="tabs scroller" aria-label="Feed">
             {FEEDS.map((f) => (
               <SocialLink key={f.id} className="tab" to="/social" search={link({ feed: f.id })} current={f.id === show}>
@@ -107,23 +120,6 @@ function Floor() {
               </SocialLink>
             ))}
           </nav>
-          <div className="pickers">
-            <Menu className="room-pick" summary={roomName ?? 'All rooms'}>
-              {roomLinks}
-            </Menu>
-            <Menu summary={place ? jurisdictionName(place) : 'All jurisdictions'}>
-              <SocialLink className="menu-item" to="/social" search={link({ jurisdiction: null })} current={place === null}>
-                All jurisdictions
-              </SocialLink>
-              {POST_JURISDICTIONS.map((j) => (
-                <SocialLink key={j} className="menu-item" to="/social" search={link({ jurisdiction: j })} current={j === place}>
-                  {jurisdictionName(j)}
-                </SocialLink>
-              ))}
-            </Menu>
-          </div>
-        </div>
-        <div className="feed">
           {own ? (
             <div className="composer">
               <Avatar name={own.name} track={own.track} size="sm" />
@@ -239,7 +235,7 @@ function Floor() {
           </nav>
         )}
       </section>
-      <aside className="rail" aria-label="Next steps">
+      <aside className="rail" aria-label="People and this week's problem">
         {week && (
           <a className="rail-card card potw" href={socialHref('/problems')}>
             <span className="tape" aria-hidden="true">
@@ -258,23 +254,7 @@ function Floor() {
             </span>
           </a>
         )}
-        {!(own?.sealed ?? false) && (
-          <div className="rail-card card">
-            <p className="hand-note">get your seal</p>
-            <h2 className="head">Get ticked</h2>
-            <p className="small">Prove your account. Add your professional body. The seal shows once one account and one credential are ticked.</p>
-            <a className="btn sm" href={socialHref('/verify')}>
-              Start
-            </a>
-          </div>
-        )}
-        <div className="rail-card card">
-          <p className="kicker">The List</p>
-          <p className="small">People worth following, ranked by peers. Never by followers.</p>
-          <SocialLink className="small" to="/social/list">
-            See The List
-          </SocialLink>
-        </div>
+        <WhoToFollow people={people} signedIn={signedIn} />
       </aside>
       {own && <Compose dialog={compose} rooms={postRooms} room={room && postRooms.some((r) => r.id === room) ? room : 'open'} />}
     </div>

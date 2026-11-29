@@ -1,4 +1,4 @@
-import { useMatches, useRouterState } from '@tanstack/react-router';
+import { useMatch, useMatches, useRouterState } from '@tanstack/react-router';
 import { useEffect, type ReactNode } from 'react';
 import type { Track } from '../../../../src/data/social.ts';
 import { SEARCH_MAX } from '../../../../src/lib/search.ts';
@@ -7,6 +7,7 @@ import { initSearch } from '../../../../src/lib/search-dialog.ts';
 import { clubHref, socialHref, socialSignInHref } from '../../lib/links.ts';
 import { Logo } from '../club/Logo.tsx';
 import { Avatar } from './Avatar.tsx';
+import { SocialLink } from './SocialLink.tsx';
 import { Symbols } from './Symbols.tsx';
 
 /** The nav item a Social page belongs to, set as a route's staticData. */
@@ -33,13 +34,15 @@ const NAV: readonly { section: Section; path: string; label: string; icon: strin
   { section: 'verify', path: '/verify', label: 'Get ticked', icon: 'tk' },
 ];
 
-/** Social's header, footer and search dialog around a page. Get ticked leaves the nav once someone holds the seal. */
+/** Social's side rail, footer and search dialog around a page. Get ticked leaves the nav once someone holds the seal. */
 export function SocialLayout({ chrome, children }: { chrome: Chrome; children: ReactNode }) {
   const section = useMatches({ select: (matches) => matches.findLast((match) => match.staticData.section)?.staticData.section });
   /* The path as the visitor sees it, so signing in comes back here. */
   const here = useRouterState({ select: (state) => `${state.location.pathname.replace(/^\/social(?=\/|$)/, '') || '/'}${state.location.searchStr}` });
   const href = useRouterState({ select: (state) => state.location.href });
   const { member, profile, unread } = chrome;
+  /* Asking from a room keeps the room, so the composer starts there. */
+  const floor = useMatch({ from: '/social/', shouldThrow: false });
 
   useEffect(() => {
     initCommands();
@@ -61,8 +64,8 @@ export function SocialLayout({ chrome, children }: { chrome: Chrome; children: R
   return (
     <>
       <Symbols />
-      <header className="top">
-        <div className="top-in">
+      <div className="shell">
+        <header className="dock">
           <a className="brand" href={socialHref('/')} aria-label="The Rest Is Accountancy Social, home">
             <Logo brand="club" className="wordmark" />
             <span className="tape">social</span>
@@ -77,59 +80,68 @@ export function SocialLayout({ chrome, children }: { chrome: Chrome; children: R
               </a>
             ))}
           </nav>
-          <div className="top-end">
-            <a className="icon-btn" href={socialHref('/search')} aria-label="Search" aria-keyshortcuts="Control+K Meta+K" data-search-open>
+          <div className="dock-end">
+            <a className="icon-btn" href={socialHref('/search')} aria-keyshortcuts="Control+K Meta+K" data-search-open>
               <svg aria-hidden="true">
                 <use href="#i-search" />
               </svg>
+              <span className="dock-label">Search</span>
             </a>
             {member ? (
               <>
-                <a
-                  className="icon-btn bell"
-                  href={socialHref('/notifications')}
-                  aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
-                  aria-current={section === 'notifications' ? 'page' : undefined}
-                >
+                <a className="icon-btn bell" href={socialHref('/notifications')} aria-current={section === 'notifications' ? 'page' : undefined}>
                   <svg aria-hidden="true">
                     <use href="#i-bell" />
                   </svg>
+                  <span className="dock-label">Notifications</span>
                   {unread > 0 && (
-                    <span className="count" aria-hidden="true">
+                    <span className="count">
                       {unread}
+                      <span className="sr-only"> unread</span>
                     </span>
                   )}
                 </a>
-                <a className="me" href={socialHref('/me')} aria-label="Your profile">
+                <a className="me" href={socialHref('/me')} aria-current={profile && here.split(/[?#]/)[0] === `/@${profile.handle}` ? 'page' : undefined}>
                   <Avatar name={member.name} track={profile?.track} sealed={profile?.sealed ?? false} size="sm" />
+                  <span className="dock-label">Profile</span>
                 </a>
               </>
             ) : (
-              <>
+              <div className="join">
                 <a className="btn sm ghost" href={socialSignInHref(here)}>
                   Sign in
                 </a>
                 <a className="btn sm" href={socialHref('/request')}>
                   Request to join
                 </a>
-              </>
+              </div>
             )}
           </div>
+          {profile && (
+            <SocialLink className="btn dock-ask" to="/social" search={{ room: floor?.search.room, feed: floor?.search.feed, jurisdiction: floor?.search.jurisdiction, compose: true }}>
+              <svg aria-hidden="true">
+                <use href="#i-plus" />
+              </svg>
+              <span className="dock-label">Ask the Floor</span>
+            </SocialLink>
+          )}
+        </header>
+        <div className="shell-main">
+          <main id="main" tabIndex={-1}>
+            {children}
+          </main>
+          <footer className="foot">
+            <p>Ticks confirm credentials. They never vouch for advice.</p>
+            <nav aria-label="Footer">
+              <a href={socialHref('/ticks')}>What a tick means</a>
+              <a href={socialHref('/nominate')}>Nominate someone</a>
+              {member ? <a href={socialHref('/invites')}>Invite someone</a> : <a href={socialHref('/request')}>Request to join</a>}
+              <a href={clubHref('/')}>The club</a>
+              <a href={clubHref('/privacy')}>Privacy</a>
+            </nav>
+          </footer>
         </div>
-      </header>
-      <main id="main" tabIndex={-1}>
-        {children}
-      </main>
-      <footer className="foot">
-        <p>Ticks confirm credentials. They never vouch for advice.</p>
-        <nav aria-label="Footer">
-          <a href={socialHref('/ticks')}>What a tick means</a>
-          <a href={socialHref('/nominate')}>Nominate someone</a>
-          {member ? <a href={socialHref('/invites')}>Invite someone</a> : <a href={socialHref('/request')}>Request to join</a>}
-          <a href={clubHref('/')}>The club</a>
-          <a href={clubHref('/privacy')}>Privacy</a>
-        </nav>
-      </footer>
+      </div>
       {/* The dialog fetches from the host the page is on: the social host would be another origin from /social on the club's. */}
       <dialog className="modal card search" id="search" aria-labelledby="search-title" data-endpoint={socialHref('/search')} data-nominate={socialHref('/nominate')}>
         <h2 className="sr-only" id="search-title">

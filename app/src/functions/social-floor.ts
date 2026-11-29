@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { FEEDS, FLOOR_LIMITS, POST_JURISDICTIONS, reasonsFor, REPORT_NOTE_MAX, REPORT_REASON_IDS, REPORT_TARGETS, ROOM_IDS, ROOMS, type Feed, type PostJurisdiction, type RoomId } from '../../../src/data/social.ts';
 import { pageCount } from '../../../src/lib/paging.ts';
 import { SEARCH_MAX } from '../../../src/lib/search.ts';
+import type { Profile } from '../../../src/server/social-profiles.ts';
 import type { AcceptRefusal, EditRefusal, PostRefusal, RemoveRefusal, ReplyRefusal, ReportRefusal, ThreadSort, UsefulRefusal } from '../../../src/server/social-floor.ts';
 import { numberId, oneLine } from '../lib/fields.ts';
 import { action } from '../lib/action.server.ts';
@@ -85,6 +86,9 @@ const reportSchema = z
     if (!reasonsFor(value.target).some((reason) => reason.id === value.reason)) ctx.addIssue({ code: 'custom', path: ['reason'], message: 'Pick what is wrong.' });
   });
 
+/** Who to follow, as the rail beside the Floor and a thread draws them. */
+const suggested = (profiles: readonly Profile[]) => profiles.map((p) => ({ handle: p.handle, name: p.name, track: p.track, sealed: p.sealed, headline: p.headline }));
+
 /** The member's own avatar for the composer, when they have a handle. */
 const ownAvatar = async (memberId: number) =>
   withStore(async (store) => {
@@ -108,16 +112,18 @@ export const floorPage = createServerFn({ method: 'GET' })
     const feedId = FEEDS.find((f) => f.id === data.feed)?.id ?? 'all';
     const jurisdiction = POST_JURISDICTIONS.find((j) => j === data.jurisdiction) ?? null;
     const offset = (data.page - 1) * FLOOR_LIMITS.pageSize;
-    const { feed, week } = await withStore(async (store) => {
+    const { feed, week, people } = await withStore(async (store) => {
       const feed = await store.socialFloor.feed(member?.id ?? null, { room, feed: feedId, jurisdiction, offset });
       const view = await store.socialProblems.view(member?.id ?? null, null);
+      const people = suggested(await store.socialProfiles.suggestions(member?.id ?? null));
       return {
+        people,
         feed: { rooms: feed.rooms, locked: feed.locked, posts: feed.posts, total: feed.total },
         week: view && { number: view.problem.number, tag: view.problem.tag, title: view.problem.title, answers: view.problem.answers, mine: view.mine !== null },
       };
     });
     const own = member ? await ownAvatar(member.id) : null;
-    return { feed, pages: pageCount(feed.total, FLOOR_LIMITS.pageSize), week, signedIn: member !== null, own };
+    return { feed, pages: pageCount(feed.total, FLOOR_LIMITS.pageSize), week, people, signedIn: member !== null, own };
   });
 
 /** A thread with its replies, sorted. Null when it is gone; locked when it is in a room the reader may not open. */
@@ -126,12 +132,14 @@ export const threadPage = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     const member = await currentMember();
     if (!Number.isInteger(data.id) || data.id <= 0) return null;
+    const own = member ? await ownAvatar(member.id) : null;
     return withStore(async (store) => {
       const view = await store.socialFloor.thread(member?.id ?? null, data.id, data.sort);
       if (!view) return null;
+      const people = suggested(await store.socialProfiles.suggestions(member?.id ?? null));
       return view.state === 'locked'
-        ? { state: 'locked' as const, signedIn: member !== null, room: view.room, locked: view.locked }
-        : { state: 'open' as const, signedIn: member !== null, viewer: view.viewer, post: view.post, replies: view.replies };
+        ? { state: 'locked' as const, signedIn: member !== null, room: view.room, locked: view.locked, people }
+        : { state: 'open' as const, signedIn: member !== null, viewer: view.viewer, post: view.post, replies: view.replies, people, own };
     });
   });
 

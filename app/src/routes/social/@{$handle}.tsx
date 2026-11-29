@@ -4,6 +4,7 @@ import { SocialLink } from '../../components/social/SocialLink.tsx';
 import { useRef, useState, type FormEvent } from 'react';
 import { SERVICES, SHELF_KINDS, SHELF_LIMITS, TICK_SOURCES, VOUCHES_TO_TICK, type TickSource } from '../../../../src/data/social.ts';
 import { Avatar } from '../../components/social/Avatar.tsx';
+import { FollowButton } from '../../components/social/FollowButton.tsx';
 import { BodyLogo } from '../../components/social/BodyLogo.tsx';
 import { trackNames } from '../../../../src/data/social.ts';
 import { CopyLinkItem } from '../../components/social/CopyLinkItem.tsx';
@@ -15,7 +16,7 @@ import { useReport } from '../../components/social/ReportDialog.tsx';
 import { Tick } from '../../components/social/Tick.tsx';
 import { FieldError } from '../../components/FieldError.tsx';
 import { useAction } from '../../components/useAction.ts';
-import { follow, profilePage, unfollow, vouch } from '../../functions/social-profiles.ts';
+import { profilePage, vouch } from '../../functions/social-profiles.ts';
 import { addShelfItem, removeShelfItem, saveItem, unsaveItem } from '../../functions/social-shelf.ts';
 import { socialHref } from '../../lib/links.ts';
 import { socialTitle } from '../../lib/title.ts';
@@ -261,30 +262,6 @@ function SignInToFollow() {
     <a className="btn sm" href={useSignInHref()}>
       Sign in to follow
     </a>
-  );
-}
-
-function FollowButton({ handle, name, following }: { handle: string; name: string; following: boolean }) {
-  const on = useAction(follow);
-  const off = useAction(unfollow);
-  const say = useSay();
-  const toggle = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const outcome = await (following ? off : on).run({ handle });
-    if (outcome) say(outcome.ok ? { tone: 'quiet', text: following ? 'Unfollowed.' : `Following ${name}.` } : { tone: 'error', text: outcome.message });
-  };
-  return (
-    <form method="POST" onSubmit={toggle}>
-      <button className={following ? 'btn sm ghost' : 'btn sm'} type="submit">
-        {following ? (
-          <>
-            Following<span className="sr-only">. Select to unfollow.</span>
-          </>
-        ) : (
-          'Follow'
-        )}
-      </button>
-    </form>
   );
 }
 
