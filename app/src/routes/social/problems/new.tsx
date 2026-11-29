@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
-import { OPTION_KEYS, POST_JURISDICTIONS, PROBLEM_LIMITS, TOPICS } from '../../../../../src/data/social.ts';
+import { jurisdictionName, OPTION_KEYS, POST_JURISDICTIONS, PROBLEM_LIMITS, TOPICS } from '../../../../../src/data/social.ts';
 import { formatMoment, tally } from '../../../../../src/lib/format.ts';
 import { SocialLink, useGo } from '../../../components/social/SocialLink.tsx';
 import { FieldError } from '../../../components/FieldError.tsx';
@@ -78,12 +78,12 @@ function WriteProblem() {
         <div>
           <p className="kicker">Problems</p>
           <h1 className="title">Write a problem.</h1>
-          <p className="lead">A short scenario and one judgment call. No client data. Only one problem is open at a time, and you can take one back until someone answers it.</p>
+          <p className="lead">A short scenario and one judgment call. No client data. Only one problem is open at a time, and you can delete one until someone answers it.</p>
         </div>
       </div>
       {removed && (
         <p className="note" role="status">
-          Taken back. It is gone.
+          Problem deleted.
         </p>
       )}
       {failure && (
@@ -112,7 +112,7 @@ function WriteProblem() {
             <label htmlFor="p-jurisdiction">Jurisdiction</label>
             <select className="input" id="p-jurisdiction" name="jurisdiction" defaultValue="MY">
               {POST_JURISDICTIONS.map((j) => (
-                <option key={j}>{j}</option>
+                <option key={j} value={j}>{jurisdictionName(j)}</option>
               ))}
             </select>
           </div>
@@ -183,7 +183,7 @@ function WriteProblem() {
           </div>
         </div>
         <div className="panel-foot">
-          <span className="small">Times are Malaysian. Members see it once it opens.</span>
+          <span className="small">Times are Malaysia time (MYT). Members see it once it opens.</span>
           <button className="btn" type="submit" disabled={write.busy}>
             Save problem
           </button>
@@ -249,12 +249,12 @@ function TakeBack({ problem, onDone, onRefused }: { problem: Data['schedule'][nu
   return (
     <details className="remove">
       <summary className="act">
-        Take back<span className="sr-only"> problem {problem.number}</span>
+        Delete<span className="sr-only"> problem {problem.number}</span>
       </summary>
       <form method="POST" onSubmit={submit}>
-        <p className="small">Take back #{problem.number}? It is deleted. Write it again to fix it.</p>
+        <p className="small">Delete #{problem.number}? This can’t be undone. To change it, delete it and write it again.</p>
         <button className="btn sm danger" type="submit" disabled={remove.busy}>
-          Take it back
+          Delete problem
         </button>
       </form>
     </details>

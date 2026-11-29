@@ -35,7 +35,7 @@ function List() {
         <div>
           <p className="kicker">The List</p>
           <h1 className="title">People worth following.</h1>
-          <p className="lead">Ranked by peers who rated their answers. Never by followers.</p>
+          <p className="lead">Ranked by peer points. Never by followers.</p>
         </div>
         <SocialLink className="btn" to="/social/nominate">
           <svg aria-hidden="true">
@@ -160,7 +160,7 @@ function List() {
         <svg aria-hidden="true">
           <use href="#i-up" />
         </svg>
-        Peer points: answers rated sound by members with the seal, plus saves on shared work, this quarter.
+        Peer points: answers rated sound by members with the seal, plus saves of their shelf items, this quarter.
       </p>
     </div>
   );

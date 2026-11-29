@@ -32,12 +32,12 @@ const decisionRefusals: Record<DecisionRefusal, string> = {
 
 const inviteRefusals: Record<InviteRefusal, string> = {
   'not-found': 'That nomination is no longer in the queue.',
-  already: 'Someone on the team already invited them. Make a new link from the invited list if the first one is lost.',
+  already: 'Someone on the team already invited them. Reload the page, then use Make a new link if the first one is lost.',
 };
 
 const decideRefusals: Record<DecideRefusal, string> = {
   decided: 'Someone on the team already decided that request.',
-  suspended: 'That email belongs to a paused account. Reinstate it in the club admin first.',
+  suspended: 'That email belongs to a suspended account. Reinstate it in the club admin first.',
 };
 
 const teamInviteRefusals: Record<TeamInviteRefusal, string> = {
@@ -45,8 +45,8 @@ const teamInviteRefusals: Record<TeamInviteRefusal, string> = {
 };
 
 const revokeRefusals: Record<RevokeRefusal, string> = {
-  'not-found': 'That invite is not yours to withdraw.',
-  used: 'Someone has used that invite, so it cannot be taken back.',
+  'not-found': 'That invite is no longer in the list. Reload the page.',
+  used: 'Someone has used that invite, so it cannot be withdrawn.',
 };
 
 const reportDecided = 'Someone on the team already decided that.';

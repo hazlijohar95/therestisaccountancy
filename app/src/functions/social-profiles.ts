@@ -26,7 +26,7 @@ const saveRefusals: Record<SaveRefusal, string> = {
 };
 
 const followRefusals: Record<FollowRefusal, string> = {
-  'not-found': 'There is nobody here by that handle.',
+  'not-found': 'No one here goes by that handle.',
   self: 'You cannot follow yourself.',
 };
 

@@ -39,10 +39,10 @@ const editRefusals: Record<EditRefusal, string> = {
 const removeRefusals: Record<RemoveRefusal, string> = { 'not-found': notFound, 'not-yours': 'Only the author or the team can delete that.' };
 const acceptRefusals: Record<AcceptRefusal, string> = {
   'not-found': notFound,
-  'not-yours': 'Only the person who asked can mark the answer.',
-  self: 'You cannot mark your own reply as the answer.',
+  'not-yours': 'Only the person who asked can accept an answer.',
+  self: 'You cannot accept your own reply as the answer.',
 };
-const usefulRefusals: Record<UsefulRefusal, string> = { 'not-found': notFound, self: 'You cannot mark your own words useful.' };
+const usefulRefusals: Record<UsefulRefusal, string> = { 'not-found': notFound, self: 'You cannot mark your own post or reply useful.' };
 const reportRefusals: Record<ReportRefusal, string> = {
   'not-found': notFound,
   self: 'You cannot report yourself.',
@@ -54,7 +54,7 @@ const prose = (min: number, empty: string) =>
   z
     .string(empty)
     .transform((value) => value.replace(/\r\n?/g, '\n').trim())
-    .pipe(z.string().min(min, empty).max(FLOOR_LIMITS.body, `Keep it under ${FLOOR_LIMITS.body.toLocaleString('en-MY')} characters.`));
+    .pipe(z.string().min(min, empty).max(FLOOR_LIMITS.body, `Keep it to ${FLOOR_LIMITS.body.toLocaleString('en-MY')} characters or fewer.`));
 
 const postFields = {
   room: z.enum(ROOM_IDS, 'Pick a room.'),
@@ -62,7 +62,7 @@ const postFields = {
   title: z
     .string('Write a title.')
     .transform(oneLine)
-    .pipe(z.string().min(FLOOR_LIMITS.titleMin, `Write a title of at least ${FLOOR_LIMITS.titleMin} characters.`).max(FLOOR_LIMITS.title, `Keep the title under ${FLOOR_LIMITS.title} characters.`)),
+    .pipe(z.string().min(FLOOR_LIMITS.titleMin, `Write a title of at least ${FLOOR_LIMITS.titleMin} characters.`).max(FLOOR_LIMITS.title, `Keep the title to ${FLOOR_LIMITS.title} characters or fewer.`)),
   body: prose(0, ''),
 };
 const postSchema = z.object(postFields);
@@ -79,7 +79,7 @@ const reportSchema = z
     note: z
       .string()
       .transform((value) => value.replace(/\r\n?/g, '\n').trim())
-      .pipe(z.string().max(REPORT_NOTE_MAX, `Keep it under ${REPORT_NOTE_MAX} characters.`)),
+      .pipe(z.string().max(REPORT_NOTE_MAX, `Keep it to ${REPORT_NOTE_MAX} characters or fewer.`)),
   })
   .superRefine((value, ctx) => {
     if (!reasonsFor(value.target).some((reason) => reason.id === value.reason)) ctx.addIssue({ code: 'custom', path: ['reason'], message: 'Pick what is wrong.' });

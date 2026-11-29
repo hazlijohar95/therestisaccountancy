@@ -95,7 +95,7 @@ function WorkEmail() {
                 Not now
               </SocialLink>
               <button className="btn" type="submit" disabled={confirm.busy}>
-                Confirm
+                Confirm work email
               </button>
             </div>
           </form>

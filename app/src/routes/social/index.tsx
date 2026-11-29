@@ -80,7 +80,7 @@ function Floor() {
         ) : (
           <span className="n">
             {r.posts}
-            <span className="sr-only"> posts</span>
+            <span className="sr-only"> {r.posts === 1 ? 'post' : 'posts'}</span>
           </span>
         )}
       </SocialLink>
@@ -164,19 +164,19 @@ function Floor() {
           ) : feed.locked === 'club' ? (
             <div className="empty">
               <p className="head">This room is for club members.</p>
-              <p>Members of the club talk practice here. Pricing, clients, the tools that save hours. Everyone else reads the open rooms.</p>
+              <p>Members of the club talk practice here. Pricing, clients, software. Everyone else reads the open rooms.</p>
               <a className="btn sm" href={clubHref('/join')}>
                 Join the club
               </a>
               {!signedIn && (
                 <p className="small">
-                  Already a member? <a href={socialSignInHref(roomPath('club'))}>Sign in</a>.
+                  Already in the club? <a href={socialSignInHref(roomPath('club'))}>Sign in</a>.
                 </p>
               )}
             </div>
           ) : show === 'following' && !signedIn ? (
             <div className="empty">
-              <p className="head">Sign in to see who you follow.</p>
+              <p className="head">Sign in to see posts from people you follow.</p>
               <p>Follow people from The List and their posts show here.</p>
               <a className="btn sm" href={signIn}>
                 Sign in
@@ -189,13 +189,13 @@ function Floor() {
               <p className="head">Nothing from people you follow yet.</p>
               <p>Follow people from The List and their posts show here.</p>
               <SocialLink className="btn sm" to="/social/list">
-                Open The List
+                See The List
               </SocialLink>
             </div>
           ) : room === null && show === 'all' && place === null ? (
             <div className="empty">
               <p className="head">Nothing on the Floor yet.</p>
-              <p>Ask the first question. People who know answer here, and ticked answers show it.</p>
+              <p>Ask the first question. People who know answer here, and answers accepted from members with the seal are marked.</p>
               {!own &&
                 (signedIn ? (
                   <SocialLink className="btn sm" to="/social/edit">
@@ -262,7 +262,7 @@ function Floor() {
           <div className="rail-card card">
             <p className="hand-note">get your seal</p>
             <h2 className="head">Get ticked</h2>
-            <p className="small">Prove your account. Add your body. The seal shows once one account and one credential are ticked.</p>
+            <p className="small">Prove your account. Add your professional body. The seal shows once one account and one credential are ticked.</p>
             <a className="btn sm" href={socialHref('/verify')}>
               Start
             </a>
@@ -406,7 +406,7 @@ function Compose({ dialog, rooms, room }: { dialog: RefObject<HTMLDialogElement 
             name="body"
             rows={5}
             maxLength={FLOOR_LIMITS.body}
-            placeholder="What you know so far, and what you’ve tried."
+            placeholder="Dormant since incorporation, no bank transactions, one director. Year end 31 December."
             value={draft.body}
             onChange={(e) => change({ ...draft, body: e.target.value })}
             {...body.input}

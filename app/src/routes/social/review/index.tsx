@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode, type RefObject } f
 import { bodyById, CLAIM_LIMITS } from '../../../../../src/data/social.ts';
 import { formatDay, formatMonth, waited } from '../../../../../src/lib/format.ts';
 import { waitingOf } from '../../../../../src/lib/waiting.ts';
+import { useConfirm } from '../../../components/social/ConfirmDialog.tsx';
 import { CopyLink } from '../../../components/social/CopyLink.tsx';
 import { SocialLink } from '../../../components/social/SocialLink.tsx';
 import { Tick } from '../../../components/social/Tick.tsx';
@@ -42,19 +43,19 @@ type Tab = (typeof TABS)[number]['id'];
 
 const GUIDANCE: Record<Tab, string> = {
   accounts: 'Open the profile and look for the code in its bio. Approve only if you see it there, on that exact handle.',
-  credentials: 'Find the member on the body’s public register, or open the staff page. The name and number must match.',
+  credentials: 'Find the member on the professional body’s public register. For a workplace, open the firm’s staff page. The name and number must match.',
   documents: 'Download the document and read it. It is deleted once you decide, so decide only when you are sure.',
   nominations: 'Open the profile. Invite people who post things worth learning from, then send them the link by direct message. Once only, no chasing.',
   reports: 'Read it where it is. Hide removes a post or reply, or takes a profile off The List. Dismiss leaves it. Nobody is told either way.',
   requests: 'Look them up. Approve people in the profession whose posts you can see; they get the email to set a password. Decline sends a short, polite email.',
-  invites: 'Invite by email, club members you bring over included. The link works once, for two weeks. It shows here once, too, in case the email does not arrive.',
+  invites: 'Invite by email, including club members. The link works once, for 14 days. It also shows here once, in case the email does not arrive.',
 };
 
 /* What each decision says once it is made. */
 const DONE = {
   approved: 'Approved. The member has been emailed.',
   rejected: 'Rejected. The member has your reason by email.',
-  'nomination-rejected': 'Not invited. Nobody is told.',
+  'nomination-rejected': 'Nomination closed. Any link it had no longer works. Nobody is told.',
   hidden: 'Hidden. The reports on it are closed.',
   dismissed: 'Dismissed. The reports on it are closed.',
   'request-approved': 'Approved. They have the email to get in.',
@@ -64,8 +65,13 @@ const DONE = {
 type Decided = keyof typeof DONE;
 
 const HIDE = { post: 'Hide post', reply: 'Hide reply', profile: 'Take off The List' } as const;
+const HIDE_ASK: Record<keyof typeof HIDE, Ask> = {
+  post: { title: 'Hide this post?', body: 'It comes off the Floor for everyone, and every open report on it closes. The queue cannot undo this.', confirm: HIDE.post },
+  reply: { title: 'Hide this reply?', body: 'It comes off the thread for everyone and stops being the accepted answer if it was one. Every open report on it closes. The queue cannot undo this.', confirm: HIDE.reply },
+  profile: { title: 'Take this profile off The List?', body: 'It stops showing on The List, and every open report on it closes. The profile still opens from a link.', confirm: HIDE.profile },
+};
 const WHAT = { post: 'Post', reply: 'Reply', profile: 'Profile' } as const;
-const INVITE_STATE = { live: 'Waiting', used: 'Used', expired: 'Ran out', revoked: 'Withdrawn' } as const;
+const INVITE_STATE = { live: 'Unused', used: 'Used', expired: 'Ran out', revoked: 'Withdrawn' } as const;
 const people = (n: number) => `${n} ${n === 1 ? 'nominator' : 'nominators'}`;
 
 export const Route = createFileRoute('/social/review/')({
@@ -193,7 +199,7 @@ function Review() {
       {teamInvited && (
         <div className="invite-link">
           <p>
-            <b>Invite for {teamInvited.email}.</b> {teamInvited.emailed ? 'We emailed it.' : 'The email did not go: send the link yourself.'} It shows only now.
+            <b>Invite for {teamInvited.email}.</b> {teamInvited.emailed ? 'We emailed it.' : 'The email failed. Send the link yourself.'} It shows only now.
           </p>
           <CopyLink id="team-invite-link" link={teamInvited.link} />
         </div>
@@ -250,17 +256,30 @@ function Waited({ since }: { since: string }) {
 }
 
 /** A form with one button that posts one id. */
-function OneButton({ run, busy, className, children }: { run: () => Promise<void>; busy: boolean; className: string; children: ReactNode }) {
+/** What a button asks before it does something the queue cannot take back. */
+interface Ask {
+  readonly title: string;
+  readonly body: string;
+  readonly confirm: string;
+  readonly danger?: boolean;
+}
+
+function OneButton({ run, busy, className, ask, children }: { run: () => Promise<void>; busy: boolean; className: string; ask?: Ask; children: ReactNode }) {
+  const confirm = useConfirm({ title: '', body: '', confirm: '', ...ask, onConfirm: run });
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await run();
+    if (ask) confirm.open();
+    else await run();
   };
   return (
-    <form method="POST" onSubmit={submit}>
-      <button className={className} type="submit" disabled={busy}>
-        {children}
-      </button>
-    </form>
+    <>
+      <form method="POST" onSubmit={submit}>
+        <button className={className} type="submit" disabled={busy}>
+          {children}
+        </button>
+      </form>
+      {ask && confirm.dialog}
+    </>
   );
 }
 
@@ -306,7 +325,12 @@ function RequestItem({ request: r, settle }: { request: Queue['requests'][number
         <OneButton className="btn sm" busy={approve.busy || decline.busy} run={async () => settle(await approve.run({ request: r.id }), 'request-approved')}>
           Approve<span className="sr-only">: {r.name}</span>
         </OneButton>
-        <OneButton className="btn sm ghost" busy={approve.busy || decline.busy} run={async () => settle(await decline.run({ request: r.id }), 'request-declined')}>
+        <OneButton
+          className="btn sm ghost"
+          busy={approve.busy || decline.busy}
+          ask={{ title: `Decline ${r.name}’s request?`, body: 'They get a short email saying no, sent straight away.', confirm: 'Decline request', danger: false }}
+          run={async () => settle(await decline.run({ request: r.id }), 'request-declined')}
+        >
           Decline<span className="sr-only">: {r.name}</span>
         </OneButton>
       </div>
@@ -403,10 +427,15 @@ function TeamInviteItem({ invite: i, settle }: { invite: Queue['teamInvites'][nu
           {i.state === 'live' && ` · works until ${formatDay(i.expiresAt)}`}
         </p>
       </div>
-      <span className="ago">{formatDay(i.createdAt)}</span>
+      <span className="ago">Sent {formatDay(i.createdAt)}</span>
       {i.state === 'live' && (
         <div className="actions">
-          <OneButton className="btn sm ghost" busy={withdraw.busy} run={async () => settle(await withdraw.run({ invite: i.id }), 'invite-withdrawn')}>
+          <OneButton
+            className="btn sm ghost"
+            busy={withdraw.busy}
+            ask={{ title: `Withdraw the invite to ${i.email}?`, body: 'The link stops working straight away.', confirm: 'Withdraw invite', danger: false }}
+            run={async () => settle(await withdraw.run({ invite: i.id }), 'invite-withdrawn')}
+          >
             Withdraw<span className="sr-only">: {i.email}</span>
           </OneButton>
         </div>
@@ -477,7 +506,16 @@ function NominationItem({ nomination: n, settle, onInvited }: { nomination: Queu
           {n.invitedAt ? 'Make a new link' : 'Invite'}
           <span className="sr-only">: @{n.handle}</span>
         </OneButton>
-        <OneButton className="btn sm ghost" busy={busy} run={async () => settle(await reject.run({ nomination: n.id }), 'nomination-rejected')}>
+        <OneButton
+          className="btn sm ghost"
+          busy={busy}
+          ask={
+            n.invitedAt
+              ? { title: `Withdraw the invite to @${n.handle}?`, body: 'The nomination closes and its link stops working. Nobody is told.', confirm: 'Withdraw invite', danger: false }
+              : { title: `Don’t invite @${n.handle}?`, body: 'The nomination closes. Nobody is told.', confirm: 'Don’t invite', danger: false }
+          }
+          run={async () => settle(await reject.run({ nomination: n.id }), 'nomination-rejected')}
+        >
           {n.invitedAt ? 'Withdraw invite' : 'Don’t invite'}
           <span className="sr-only">: @{n.handle}</span>
         </OneButton>
@@ -540,7 +578,7 @@ function ReportItem({ item, settle }: { item: Queue['reports'][number]; settle: 
         )}
       </span>
       <div className="actions">
-        <OneButton className="btn sm danger" busy={busy} run={async () => settle(await hide.run(target), 'hidden')}>
+        <OneButton className="btn sm danger" busy={busy} ask={HIDE_ASK[item.target]} run={async () => settle(await hide.run(target), 'hidden')}>
           {HIDE[item.target]}
           <span className="sr-only">: {item.summary || item.member.name}</span>
         </OneButton>
@@ -705,7 +743,7 @@ function AccountItem({ entry, settle }: { entry: Queue['queue']['accounts'][numb
         id={item.id}
         what={what}
         who={who}
-        approveLabel="Proven"
+        approveLabel="Approve account"
         placeholder="The code was not in the bio."
         approve={() => approve.run({ account: item.id })}
         reject={{ run: (reason) => reject.run({ account: item.id, reason }), busy: reject.busy, reason: (options) => reject.field('reason', options), form: reject.form }}

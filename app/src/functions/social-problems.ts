@@ -17,15 +17,15 @@ import { withStore } from '../lib/store.server.ts';
 
 const createRefusals: Record<CreateRefusal, string> = {
   'number-taken': 'A problem already has that number. Pick another.',
-  window: 'It has to close after it opens.',
-  overlaps: 'Another problem is open then. Only one is open at a time.',
+  window: 'Set the close time after the open time.',
+  overlaps: 'Another problem is open then. Only one is open at a time, so pick other dates.',
 };
 const removeRefusals: Record<RemoveProblemRefusal, string> = {
   'not-found': 'That problem is already gone.',
   answered: 'Someone has answered it, so it stays.',
 };
 const answerRefusals: Record<AnswerRefusal, string> = {
-  'not-found': 'That problem is not open to you.',
+  'not-found': 'That problem is not open.',
   'not-open': 'That problem has closed. Its answers are open to read.',
   'no-handle': 'Claim your handle first. Answers show it.',
   already: 'You already answered this one.',
@@ -81,7 +81,7 @@ export const answerProblem = createServerFn({ method: 'POST' })
             z
               .string()
               .transform((value) => value.replace(/\r\n?/g, '\n').trim())
-              .pipe(z.string().max(PROBLEM_LIMITS.reasoning, `Keep your reasoning under ${PROBLEM_LIMITS.reasoning.toLocaleString('en-MY')} characters.`)),
+              .pipe(z.string().max(PROBLEM_LIMITS.reasoning, `Keep your reasoning to ${PROBLEM_LIMITS.reasoning.toLocaleString('en-MY')} characters or fewer.`)),
           ),
         }),
         limit: 'answer',
@@ -129,7 +129,7 @@ const lines = (limits: { readonly min: number; readonly max: number }, max: numb
     .transform((values) => values.map(oneLine).filter(Boolean))
     .pipe(
       z
-        .array(z.string().max(max, `Keep each ${what} under ${max} characters.`))
+        .array(z.string().max(max, `Keep each ${what} to ${max} characters or fewer.`))
         .min(limits.min, `Write at least ${limits.min} ${what}s.`)
         .max(limits.max, `Write at most ${limits.max} ${what}s.`),
     );

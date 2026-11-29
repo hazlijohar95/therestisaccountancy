@@ -51,7 +51,7 @@ export function PostCard({ post, full = false, signedIn, menu, children }: { pos
               {post.editedAt && <span>edited</span>}
             </span>
           </span>
-          <Menu label={`More for “${post.title}”`} className="post-menu">
+          <Menu label={`More actions for “${post.title}”`} className="post-menu">
             <CopyLinkItem path={`/post/${post.id}`} />
             {menu}
           </Menu>

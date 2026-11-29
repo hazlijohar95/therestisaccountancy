@@ -55,7 +55,7 @@ function Missing() {
     <div className="page">
       <div className="card empty">
         <h1 className="head">No one here goes by @{handle}.</h1>
-        <p>No one here goes by @{handle}.</p>
+        <p>Check the spelling, or find people on The List.</p>
         <SocialLink className="btn sm" to="/social/list">
           See The List
         </SocialLink>
@@ -339,10 +339,10 @@ function Claims({ page }: { page: Page }) {
                     <th scope="row" className="what">{c.label}</th>
                     <td className="src">
                       {TICK_SOURCES[c.source].name}
-                      {c.kind === 'experience' && c.vouches > 0 && ` · ${c.vouches}`}
+                      {c.kind === 'experience' && c.vouches > 0 && ` · ${c.vouches} of ${VOUCHES_TO_TICK}`}
                     </td>
                     <td className="when">
-                      {c.kind === 'experience' && c.state === 'ticked' ? `Vouched by ${c.vouches}` : c.when}
+                      {c.kind === 'experience' && c.state === 'ticked' ? `Vouched by ${c.vouches} members` : c.when}
                       {c.due !== null && (
                         <>
                           <br />
@@ -375,7 +375,7 @@ function Claims({ page }: { page: Page }) {
         )}
       </div>
       <p className="small">
-        Ticks confirm credentials. They never vouch for advice. A tick lapses unless you renew it, and a lapsed one is struck through.
+        Ticks confirm credentials. They never vouch for advice. A tick lapses unless it is renewed, and a lapsed one is struck through.
         {own && (
           <>
             {' '}
@@ -414,7 +414,7 @@ function Casebook({ page }: { page: Page }) {
         <h2 className="head" id="casebook-title">
           Casebook
         </h2>
-        <span className="small">Bands and years only. No client names.</span>
+        <span className="small">Size bands and years only. No client names.</span>
       </header>
       {heat.entries > 0 ? (
         <div className="heat-wrap">
@@ -491,7 +491,7 @@ function Casebook({ page }: { page: Page }) {
       ) : (
         <div className="empty">
           <p className="head">No entries yet.</p>
-          <p>Log work by type, industry and size band. No client names.</p>
+          <p>{own ? 'Log work by type, industry and size band. No client names.' : 'Entries show work by type, industry and size band. Never the client.'}</p>
           {own && (
             <a className="btn sm" href={socialHref('/casebook/new')}>
               <svg aria-hidden="true">
@@ -667,7 +667,7 @@ function SaveButton({ item, title, saved }: { item: number; title: string; saved
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const outcome = await (saved ? unsave : save).run({ item });
-    if (outcome) say(outcome.ok ? { tone: 'quiet', text: saved ? 'Removed from Saved.' : 'Saved to your profile.' } : { tone: 'error', text: outcome.message });
+    if (outcome) say(outcome.ok ? { tone: 'quiet', text: saved ? 'Removed from Saved.' : 'Saved. Only you see your Saved list.' } : { tone: 'error', text: outcome.message });
   };
   return (
     <form method="POST" onSubmit={submit}>
@@ -758,7 +758,7 @@ function Side({ page }: { page: Page }) {
     ? [
         { label: 'Get ticked', done: checklist.ticked, href: socialHref('/verify') },
         { label: 'Write a headline', done: checklist.headline, href: socialHref('/edit') },
-        { label: 'Log a casebook entry', done: checklist.casebook, href: socialHref('/casebook/new') },
+        { label: 'Add a casebook entry', done: checklist.casebook, href: socialHref('/casebook/new') },
         { label: 'Answer a problem', done: checklist.answered, href: socialHref('/problems') },
         { label: 'Copy your badge for your bio', done: checklist.badge, href: socialHref('/badge') },
       ]
@@ -766,7 +766,7 @@ function Side({ page }: { page: Page }) {
   const stepsDone = steps.filter((step) => step.done).length;
   const share = (n: number) => (record.rated ? (n / record.rated) * 100 : 0);
   return (
-    <aside className="side" aria-label="About ticks">
+    <aside className="side" aria-label="Profile summary">
       {checklist && stepsDone < steps.length && (
         <div className="card checklist">
           <p className="kicker">Set up your profile</p>
@@ -826,7 +826,7 @@ function Side({ page }: { page: Page }) {
                 <i className="ht-5" /> Sound
               </span>
               <span className="scale">
-                <i className="hatch" /> Partly
+                <i className="hatch" /> Partly sound
               </span>
               <span className="scale">
                 <i className="empty-box" /> Unsound
@@ -837,7 +837,7 @@ function Side({ page }: { page: Page }) {
           <p className="small">{record.answers ? `${plural(record.answers, 'answer', 'answers')}. None rated yet.` : own ? 'No answers yet. Answer a problem and members with the seal rate your reasoning.' : 'No answers yet.'}</p>
         )}
         <a className="small" href={socialHref('/problems')}>
-          {own && !record.answers ? 'Answer this week’s problem' : 'Open problems'}
+          {own && !record.answers ? 'Answer this week’s problem' : 'See this week’s problem'}
         </a>
       </div>
     </aside>

@@ -53,7 +53,7 @@ function Search() {
         <label className="sr-only" htmlFor="search-page-q">
           Search people and posts
         </label>
-        <input className="input" id="search-page-q" name="q" type="search" maxLength={SEARCH_MAX} defaultValue={query} key={query} placeholder="A name, a handle, a topic, or words from a post" autoComplete="off" spellCheck={false} autoFocus={!query} />
+        <input className="input" id="search-page-q" name="q" type="search" maxLength={SEARCH_MAX} defaultValue={query} key={query} placeholder="A name, a handle, a topic or words from a post" autoComplete="off" spellCheck={false} autoFocus={!query} />
         <button className="btn" type="submit">
           Search
         </button>

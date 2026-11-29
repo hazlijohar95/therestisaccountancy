@@ -22,9 +22,9 @@ import { withStore } from '../lib/store.server.ts';
 
 const entryRefusals: Record<EntryRefusal, string> = {
   'no-handle': 'Claim your handle first. Your casebook and shelf show on your profile.',
-  identifying: 'That note could point at a client. Take out figures, names, places, listing status, dates and words like only or largest.',
+  identifying: 'That note could point at a client. Take out figures, names, places, listing status, dates, and words like “only” or “largest”.',
   year: 'Pick a year that has ended.',
-  'cosigner-not-found': 'Nobody here has that handle. Check it on their profile.',
+  'cosigner-not-found': 'No one here goes by that handle. Check it on their profile.',
   'cosigner-self': 'Ask a colleague. You cannot co-sign your own entry.',
   'cosigner-no-seal': 'Only a member with the seal can co-sign. Ask a colleague who has it.',
 };

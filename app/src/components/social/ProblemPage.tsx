@@ -105,7 +105,7 @@ export function ProblemPage({ board, view, here, written = false }: { board: Boa
         <div className="card how">
           <p className="kicker">How it works</p>
           <ol>
-            <li>One scenario a week. No client data, ever.</li>
+            <li>One problem a week. No client data, ever.</li>
             <li>Pick an answer and explain it.</li>
             <li>See everyone else’s once you lock in.</li>
             <li>Members with the seal rate the reasoning. It builds your judgment record.</li>
@@ -128,7 +128,7 @@ export function ProblemPage({ board, view, here, written = false }: { board: Boa
                     </span>
                     <span className="num">
                       {entry.answers}
-                      <span className="sr-only"> answers</span>
+                      <span className="sr-only"> {entry.answers === 1 ? 'answer' : 'answers'}</span>
                     </span>
                   </SocialLink>
                 </li>
@@ -183,7 +183,7 @@ function Problem({ view, board, here, written }: { view: View; board: Board; her
     if (rate.busy) return;
     const outcome = await rate.run({ answer: answerId, button, rating });
     if (!outcome) return;
-    if (outcome.ok) setStatus(outcome.value.rating ? `Rated ${outcome.value.rating}.` : 'Rating taken back.');
+    if (outcome.ok) setStatus(outcome.value.rating ? `Your rating: ${RATINGS.find((r) => r.id === outcome.value.rating)?.label ?? outcome.value.rating}.` : 'Rating removed.');
   };
 
   return (
@@ -231,7 +231,7 @@ function Problem({ view, board, here, written }: { view: View; board: Board; her
             <Results view={view} optionText={optionText} />
             {view.mine ? (
               <p className="note">
-                <Tick source="register" state="ticked" />
+                <span aria-hidden="true"><Tick source="register" state="ticked" /></span>
                 <span>
                   You picked {view.mine.pick}.{' '}
                   {view.spread.filter((s) => s.count === Math.max(...view.spread.map((x) => x.count))).length > 1
@@ -244,7 +244,7 @@ function Problem({ view, board, here, written }: { view: View; board: Board; her
             ) : (
               view.most && (
                 <p className="note plain">
-                  <Tick source="self" state="self" />
+                  <span aria-hidden="true"><Tick source="self" state="self" /></span>
                   <span>Closed. The answers are open to read. {view.most} was the most common pick.</span>
                 </p>
               )
@@ -271,7 +271,7 @@ function Problem({ view, board, here, written }: { view: View; board: Board; her
                 name="reasoning"
                 rows={4}
                 maxLength={PROBLEM_LIMITS.reasoning}
-                placeholder="Two or three sentences. Your peers rate the reasoning, not the letter."
+                placeholder="Two or three sentences. Members with the seal rate the reasoning, not the letter."
                 {...reasoning.input}
               />
               <FieldError field={reasoning} />
@@ -282,7 +282,7 @@ function Problem({ view, board, here, written }: { view: View; board: Board; her
               </svg>
               <span>Everyone’s answers stay hidden until you answer. You answer once.</span>
               <button className="btn" type="submit" disabled={answer.busy}>
-                Lock in my answer
+                Lock in answer
               </button>
             </div>
           </form>
@@ -332,7 +332,7 @@ function Problem({ view, board, here, written }: { view: View; board: Board; her
           )}
           {open && !view.viewer.sealed && (
             <p className="note plain">
-              <Tick source="self" state="self" />
+              <span aria-hidden="true"><Tick source="self" state="self" /></span>
               <span>
                 Members with the seal rate answers. <SocialLink to="/social/verify">Get ticked</SocialLink> to rate.
               </span>
@@ -385,7 +385,7 @@ function Problem({ view, board, here, written }: { view: View; board: Board; her
                   </div>
                 ) : (
                   <p className="small rated-line">
-                    <Tick source="vouch" state="ticked" />
+                    <span aria-hidden="true"><Tick source="vouch" state="ticked" /></span>
                     <span>{a.mine && open ? `${ratedLine(a.ratings)} Ratings close with the problem.` : ratedLine(a.ratings)}</span>
                   </p>
                 )}

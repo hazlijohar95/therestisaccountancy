@@ -4,13 +4,13 @@ import { socialTitle } from '../../lib/title.ts';
 
 const RULES = [
   ['Credentials, not advice.', 'A tick says the claim is true. It says nothing about whether a post is right.'],
-  ['Renewed by you.', 'Memberships and licences lapse. We remind you before each one does. Send it again to keep the tick.'],
-  ['Lapsed is struck through.', 'A lapsed tick is struck through, not hidden. People can still post.'],
+  ['Renewed by you.', 'Memberships and licences lapse. We remind you before each one does. Renew it in Get ticked to keep the tick.'],
+  ['Lapsed is struck through.', 'A lapsed tick is struck through, not hidden. The member can still post.'],
   ['Exact status.', 'Student, Affiliate, Member, Fellow. We never round up.'],
   ['Our marks only.', 'Bodies own their logos. We write the name and draw our own tick.'],
-  ['Nominated is not public.', 'A nomination stays private until the person claims it. They can remove it.'],
+  ['Nominated is not public.', 'A nomination stays private until the person claims it. They can delete it.'],
   ['We keep less.', 'We store the result, not your documents. We never ask for an IC number.'],
-  ['Report anything.', 'Wrong claim, fake account, or you want off The List. One button on every profile.'],
+  ['Report anything.', 'Wrong claim, fake account, or you want off The List. Use Report in the ⋯ menu on the post or profile.'],
 ] as const;
 
 export const Route = createFileRoute('/social/ticks')({
@@ -37,7 +37,7 @@ function Ticks() {
           <h2 className="head" id="seal-title">
             The seal sits next to a name.
           </h2>
-          <p>It appears once an account is proven and one more claim is ticked. The flair says where they are in the profession.</p>
+          <p>It appears once an account is proven and one more claim is ticked. Their track says where they are in the profession.</p>
           <div className="chips">
             {TRACKS.map((track) => (
               <span key={track} className="flair" data-track={track}>

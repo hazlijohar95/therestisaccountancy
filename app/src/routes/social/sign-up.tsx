@@ -55,7 +55,7 @@ function SignUp() {
         <section className="card empty" aria-labelledby="dead-title">
           <p className="kicker">Invite</p>
           <h1 className="head" id="dead-title">
-            {page.look && page.look.state !== 'live' ? DEAD[page.look.state] : 'This invite has been used or withdrawn.'}
+            {page.look && page.look.state !== 'live' ? DEAD[page.look.state] : 'This nomination link has been used or withdrawn.'}
           </h1>
           <p>Invite links work once, for a limited time. Ask whoever sent it for a new one, or ask to join and the team reads your request.</p>
           <div className="actions">
@@ -90,7 +90,7 @@ function SignUp() {
               <h1 className="head" id="in-title">
                 You can claim your handle now.
               </h1>
-              <p>Signed in as {member.name}, you need no invite. Leave this one for someone new.</p>
+              <p>Signed in as {member.name}, you do not need an invite. Leave this one for someone new.</p>
               <SocialLink className="btn sm" to="/social/edit">
                 Claim your handle
               </SocialLink>
@@ -167,7 +167,7 @@ function JoinForm({ invite, nomination, from, name, email, invitation }: { invit
           <p>
             We sent a link to <b>{joined.email}</b>. Set a password with it and your profile goes live. The link works for {LINK_DAYS.welcome} days.
           </p>
-          {joined.claimed && <p>Your invited account waits in Get ticked. Put the code we give you in its bio, and the team proves it.</p>}
+          {joined.claimed && <p>Your nominated account waits in Get ticked. Put the code we give you in its bio, and the team proves it.</p>}
           <p className="small">
             No email? Check spam, or <a href={clubHref('/forgot')}>ask for a new link</a>.
           </p>
@@ -179,14 +179,14 @@ function JoinForm({ invite, nomination, from, name, email, invitation }: { invit
     <div className="page narrow">
       <div className="page-head">
         <div>
-          <p className="kicker">{invitation ? 'Claim your invite' : `Invite from ${from}`}</p>
+          <p className="kicker">{invitation ? 'Claim your nomination' : `Invite from ${from}`}</p>
           <h1 className="title">Claim your handle.</h1>
           <p className="lead">Social is free, and invite-only. Post, answer the weekly problem and get your credentials ticked.</p>
         </div>
       </div>
       {invitation && (
         <p className="note plain" role="note">
-          Claiming <b>@{invitation.handle}</b> on {invitation.platform}. It goes to Get ticked for proof once you are in.
+          Your nomination for <b>@{invitation.handle}</b> on {invitation.platform} comes with you. Once you are in, it waits in Get ticked until the team proves the account is yours.
         </p>
       )}
       <form className="panel card" method="POST" onSubmit={submit} noValidate>
@@ -207,7 +207,7 @@ function JoinForm({ invite, nomination, from, name, email, invitation }: { invit
               {emailError.error === EMAIL_TAKEN && (
                 <>
                   {' '}
-                  <a href={signIn}>Sign in</a> and use the invite there, or <a href={clubHref('/forgot')}>get a new link</a> if you never set a password.
+                  <a href={signIn}>Sign in</a> and {nomination ? 'claim it' : 'use the invite'} there, or <a href={clubHref('/forgot')}>ask for a new link</a> if you never set a password.
                 </>
               )}
             </span>
@@ -234,7 +234,7 @@ function JoinForm({ invite, nomination, from, name, email, invitation }: { invit
         )}
         <div className="panel-foot">
           <span className="small">
-            Have an account? <a href={signIn}>Sign in</a> and use the invite there.
+            Have an account? <a href={signIn}>Sign in</a> and {nomination ? 'claim it' : 'use the invite'} there.
           </span>
           <button className="btn" type="submit">
             Join

@@ -46,7 +46,7 @@ function Nominate() {
         <div>
           <p className="kicker">Nominate</p>
           <h1 className="title">Who should be on The List?</h1>
-          <p className="lead">Someone who posts things worth learning from. Or yourself.</p>
+          <p className="lead">Someone who posts things worth learning from.</p>
         </div>
       </div>
       <div className="form-grid">
@@ -85,7 +85,7 @@ function Nominate() {
               )}
             </div>
             <fieldset className="plain-fieldset">
-              <legend className="label-text">What they post about</legend>
+              <legend className="label-text">What they post about · optional</legend>
               <div className="chips">
                 {TOPICS.map((t) => (
                   <label key={t} className="chip">
@@ -97,7 +97,7 @@ function Nominate() {
             </fieldset>
             <div className="field">
               <label htmlFor="nominate-why">One post that convinced you · optional</label>
-              <input className="input" id="nominate-why" name="whyUrl" type="url" inputMode="url" maxLength={CLAIM_LIMITS.url} placeholder="Paste a link" value={form.whyUrl} onChange={(e) => setForm({ ...form, whyUrl: e.target.value })} {...whyUrl.input} />
+              <input className="input" id="nominate-why" name="whyUrl" type="url" inputMode="url" maxLength={CLAIM_LIMITS.url} placeholder="https://www.linkedin.com/posts/…" value={form.whyUrl} onChange={(e) => setForm({ ...form, whyUrl: e.target.value })} {...whyUrl.input} />
               <FieldError field={whyUrl} />
             </div>
             {failure && (
@@ -155,11 +155,11 @@ function Nominate() {
             </li>
             <li>
               <Tick source="self" state="self" />
-              <span>We invite them once. No chasing.</span>
+              <span>We invite them once at most. No chasing.</span>
             </li>
             <li>
               <Tick source="self" state="self" />
-              <span>They can delete it in one click.</span>
+              <span>They can delete it at any time.</span>
             </li>
           </ul>
         </aside>

@@ -7,6 +7,7 @@ import type { InviteState } from '../../../../src/server/social-invites.ts';
 import { useAction } from '../../components/useAction.ts';
 import { CopyStatus } from '../../components/social/CopyStatus.tsx';
 import { useCopy } from '../../components/social/useCopy.ts';
+import { useConfirm } from '../../components/social/ConfirmDialog.tsx';
 import { createInvite, invitesPage, revokeInvite } from '../../functions/social-invites.ts';
 import { socialHref, socialSignInHref } from '../../lib/links.ts';
 import { noindex, socialTitle } from '../../lib/title.ts';
@@ -44,13 +45,26 @@ function Invites() {
     const outcome = await create.run(undefined);
     if (outcome?.ok) setLink(outcome.value.link);
   };
-  const takeBack = async (invite: number) => {
-    const outcome = await revoke.run({ invite });
-    if (outcome?.ok) setRevoked(true);
+  const [withdrawing, setWithdrawing] = useState<number | null>(null);
+  const withdraw = useConfirm({
+    title: 'Withdraw this invite?',
+    body: 'The link stops working straight away, and the invite is yours to use again.',
+    confirm: 'Withdraw invite',
+    danger: false,
+    onConfirm: async () => {
+      if (withdrawing === null) return;
+      const outcome = await revoke.run({ invite: withdrawing });
+      if (outcome?.ok) setRevoked(true);
+    },
+  });
+  const takeBack = (invite: number) => {
+    setWithdrawing(invite);
+    withdraw.open();
   };
 
   return (
     <div className="page narrow">
+      {withdraw.dialog}
       <div className="page-head">
         <div>
           <p className="kicker">Invites</p>
@@ -91,7 +105,7 @@ function Invites() {
         </h2>
         {allowance.eligible ? (
           <>
-            <p>You have {MEMBER_INVITES} in all. A used one is spent; withdraw one nobody has used and it comes back, as does one that runs out.</p>
+            <p>You have {MEMBER_INVITES} in all. A used invite is spent. An unused one comes back when you withdraw it or it runs out.</p>
             {allowance.left > 0 && (
               <form method="POST" onSubmit={make}>
                 <button className="btn" type="submit">
@@ -102,7 +116,7 @@ function Invites() {
           </>
         ) : (
           <>
-            <p>Every account here is one we know, so invites come from members with at least one ticked credential: a body, a licence, your work email or your workplace.</p>
+            <p>Every account here is one we know, so invites come from members with at least one ticked credential, such as a professional body, a licence, your work email or your workplace.</p>
             <a className="btn sm" href={socialHref('/verify')}>
               Get ticked
             </a>
@@ -112,7 +126,7 @@ function Invites() {
       {mine.length > 0 && (
         <section className="panel card" aria-labelledby="sent-title">
           <h2 className="head" id="sent-title">
-            Your links
+            Your invite links
           </h2>
           <ul className="queue">
             {mine.map((invite) => (

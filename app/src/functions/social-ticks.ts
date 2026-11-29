@@ -224,7 +224,7 @@ export const addAcademic = createServerFn({ method: 'POST' })
   .validator((input: { role: string; url: string }) => input)
   .handler(
     action(
-      { access: 'profile', input: z.object({ role: line(CLAIM_LIMITS.label, 'Enter your post, like Senior lecturer, Universiti Malaya.'), url: https }), limit: 'ticks' },
+      { access: 'profile', input: z.object({ role: line(CLAIM_LIMITS.label, 'Enter your position, like Senior lecturer, Universiti Malaya.'), url: https }), limit: 'ticks' },
       async ({ actor, input, store }) => await addPlain(store, actor.memberId, { kind: 'academic', role: input.role, url: input.url }),
     ),
   );

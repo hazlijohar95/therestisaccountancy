@@ -69,7 +69,7 @@ function Casebook() {
         <div>
           <p className="kicker">Casebook</p>
           <h1 className="title">Log the work, not the client.</h1>
-          <p className="lead">Bands and years only. A colleague with the seal co-signs it.</p>
+          <p className="lead">Bands and years only. A colleague with the seal can co-sign it.</p>
         </div>
       </div>
       {!data.hasProfile ? (
@@ -181,7 +181,7 @@ function EntryForm({ years, onDone, onRefused }: { years: string[]; onDone: () =
     { name: 'industry', label: 'Industry', options: INDUSTRIES },
     { name: 'band', label: 'Size band', options: BANDS },
     { name: 'framework', label: 'Framework', options: FRAMEWORKS },
-    { name: 'year', label: 'Year it ended', options: years, hint: 'Ended a year ago or more.' },
+    { name: 'year', label: 'Year it ended', options: years, hint: 'Only years that have ended.' },
     { name: 'role', label: 'Your role', options: ENGAGEMENT_ROLES },
   ];
 
@@ -232,7 +232,7 @@ function EntryForm({ years, onDone, onRefused }: { years: string[]; onDone: () =
             name="note"
             rows={3}
             maxLength={CASEBOOK_LIMITS.note}
-            placeholder="Pushed back on a stock provision that relied on one supplier quote."
+            placeholder="Pushed back on an inventory write-down that relied on one supplier quote."
             aria-describedby="e-guard"
             aria-invalid={warnings.length || note.error ? true : undefined}
           />
@@ -248,7 +248,7 @@ function EntryForm({ years, onDone, onRefused }: { years: string[]; onDone: () =
               ))
             ) : (
               <span className="okline">
-                <Tick source="register" state="ticked" /> Nothing here points at a client.
+                <Tick source="register" state="ticked" /> No client details spotted.
               </span>
             )}
           </div>

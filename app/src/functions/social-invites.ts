@@ -29,16 +29,16 @@ const memberInviteRefusals: Record<MemberInviteRefusal, string> = {
 };
 const revokeRefusals: Record<RevokeRefusal, string> = {
   'not-found': 'That invite is not yours to withdraw.',
-  used: 'Someone has used that invite, so it cannot be taken back.',
+  used: 'Someone has used that invite, so it cannot be withdrawn.',
 };
 const redeemRefusals: Record<RedeemRefusal, string> = {
-  dead: 'This invite has been used, has run out, or was withdrawn.',
+  dead: 'This invite has been used, has run out, or was withdrawn. Ask the person who sent it for a new one, or request to join.',
   'already-in': 'You are in already. Claim your handle.',
 };
 /** Said beside the email field when the address already signs in somewhere, so the form can offer the way back in. */
 export const EMAIL_TAKEN = 'That email already has an account.';
 const signUpRefusals: Record<SignUpRefusal, string> = { ...handleRefusals, 'email-taken': EMAIL_TAKEN };
-const joinRefusals: Record<JoinRefusal, string> = { ...signUpRefusals, dead: 'This invite has been used, has run out, or was withdrawn.' };
+const joinRefusals: Record<JoinRefusal, string> = { ...signUpRefusals, dead: redeemRefusals.dead };
 const requestSchema = z.object({
   name: memberName,
   email,

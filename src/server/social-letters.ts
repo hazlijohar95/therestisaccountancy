@@ -40,7 +40,7 @@ export function accountDecidedLetter(member: Person, account: Account, reviewer:
       lines: [
         hi(member.name),
         `I found the code in the bio of ${where}, so it now shows as proven on your profile. You can take the code out.`,
-        'Your seal shows once one more claim is ticked: a body, a licence or your work email.',
+        'This tick and one other, such as a professional body, a licence or your work email, give your profile the seal.',
         { href: verifyUrl, label: 'See your ticks' },
         firstName(reviewer.name),
       ],

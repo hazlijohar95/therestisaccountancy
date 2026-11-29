@@ -233,8 +233,8 @@ export const TICK_SOURCES = {
   account: { glyph: 't-account', name: 'Account proven', means: 'Someone on the team saw our code in that account’s bio.' },
   register: { glyph: 't-register', name: 'Agreed to register', means: 'Someone on the team matched it to a public record: the body’s register, a staff page or ORCID.' },
   document: { glyph: 't-document', name: 'Document sighted', means: 'Someone on the team read the certificate or licence. The file is deleted after.' },
-  email: { glyph: 't-email', name: 'Work email confirmed', means: 'They clicked a link sent to the employer’s domain.' },
-  vouch: { glyph: 't-vouch', name: 'Vouched by peers', means: 'Ticked colleagues confirmed it, on the record.' },
+  email: { glyph: 't-email', name: 'Work email confirmed', means: 'They confirmed a link sent to their work address while signed in.' },
+  vouch: { glyph: 't-vouch', name: 'Vouched by peers', means: `${VOUCHES_TO_TICK} members with the seal confirmed it, on the record.` },
   self: { glyph: 't-self', name: 'Self-declared', means: 'Their word. Not checked yet.' },
 } as const;
 export type TickSource = keyof typeof TICK_SOURCES;
@@ -249,7 +249,7 @@ export const PROBLEM_LIMITS = { title: 140, line: 300, ask: 300, option: 200, re
 /** What a member with the seal says about another member's reasoning. */
 export const RATINGS = [
   { id: 'sound', label: 'Sound' },
-  { id: 'partly', label: 'Partly' },
+  { id: 'partly', label: 'Partly sound' },
   { id: 'unsound', label: 'Unsound' },
 ] as const;
 export type Rating = (typeof RATINGS)[number]['id'];

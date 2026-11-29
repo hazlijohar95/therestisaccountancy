@@ -23,9 +23,9 @@ const nominateRefusals: Record<NominateRefusal, string> = {
 
 /** Claiming adds the account for proof, so the account step's refusals can come back here, said for a claim. */
 export const claimRefusals: Record<ClaimRefusal, string> = {
-  'not-found': 'This invite has been used or withdrawn.',
+  'not-found': `This nomination link has been used or withdrawn. If you think that is wrong, email ${site.inbox}.`,
   'handle-invalid': `That handle cannot be proven on that platform. Email ${site.inbox}.`,
-  'platform-taken': 'You already have an account on that platform here. Remove it on Get ticked, then claim again.',
+  'platform-taken': 'You already added an account on that platform in Get ticked. Remove it there, then claim again.',
   'proven-elsewhere': `Someone has already proven that account. If it is yours, email ${site.inbox}.`,
 };
 

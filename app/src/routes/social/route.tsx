@@ -11,7 +11,7 @@ export const Route = createFileRoute('/social')({
     meta: [
       ...socialTitle(),
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content' },
-      { name: 'description', content: 'The people in accountancy worth following. Every credential ticked, every claim sourced.' },
+      { name: 'description', content: 'The people in accountancy worth following. Every claim shows how it was checked.' },
     ],
     links: [{ rel: 'stylesheet', href: socialCss }],
   }),

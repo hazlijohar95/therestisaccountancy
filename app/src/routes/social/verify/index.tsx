@@ -14,9 +14,9 @@ import { noindex, socialTitle } from '../../../lib/title.ts';
 
 const STEPS = [
   { id: 'account', name: 'Prove your account', sub: 'A code in your bio' },
-  { id: 'body', name: 'Add your body', sub: 'Your exact status' },
-  { id: 'licence', name: 'Licence', sub: 'Optional' },
-  { id: 'work', name: 'Where you work', sub: 'Optional' },
+  { id: 'body', name: 'Add your professional body', sub: 'Your exact status' },
+  { id: 'licence', name: 'Add a licence', sub: 'Optional' },
+  { id: 'work', name: 'Add work and experience', sub: 'Optional' },
 ] as const;
 type Step = (typeof STEPS)[number]['id'];
 
@@ -28,7 +28,7 @@ const DONE = {
   addLicence: 'Sent. Someone on the team reads the document, then deletes it.',
   addAcademic: 'Sent. Someone on the team checks the page.',
   addExperience: 'Added to your profile as self-declared. Three members with the seal can vouch for it.',
-  removeClaim: 'Removed.',
+  removeClaim: 'Claim removed.',
   sendWorkEmail: 'Link sent. Open it from your work inbox, signed in here, within seven days.',
 } as const;
 type Form = keyof typeof DONE;
@@ -154,7 +154,7 @@ function Verify() {
       <section className="section card" aria-labelledby="mine-title">
         <header>
           <h2 className="head" id="mine-title">
-            Your ticks
+            Your claims
           </h2>
           <span className="small">
             {ticked} ticked · {waiting} waiting
@@ -189,7 +189,7 @@ function Verify() {
                     <td className="row-action">
                       <Remove
                         what={`${a.platform} @${a.handle}`}
-                        warning={a.state === 'proven' ? 'Your seal needs a proven account.' : 'You can add it again later.'}
+                        warning={a.state === 'proven' ? 'Remove your only proven account and you lose the seal.' : 'You can add it again later.'}
                         target={{ kind: 'account', id: a.id }}
                         onDone={() => finished('removeAccount')}
                         onRefused={setRemoveFailure}
@@ -398,7 +398,7 @@ function BodyStep({ data, body, onDone }: StepProps & { body: Body | undefined }
           {body.id === 'mia' && (
             <div className="note tip when-picked cam">
               <Tick source="register" state="ticked" />
-              <span>CA(M) is a protected title. It shows only once the team has found you on the MIA register as a Chartered Accountant.</span>
+              <span>C.A.(M) is a protected title. It shows only once the team has found you on the MIA register as a Chartered Accountant.</span>
             </div>
           )}
           {body.id === 'other' && (
@@ -469,7 +469,7 @@ function BodyStep({ data, body, onDone }: StepProps & { body: Body | undefined }
             </p>
           )}
           <div className="panel-foot">
-            <span className="small">{body.id === 'other' ? 'A person reads it. It takes a few days.' : 'A person checks the register. It takes a few days.'}</span>
+            <span className="small">{body.id === 'other' ? 'Someone on the team reads it. It takes a few days.' : 'Someone on the team checks the register. It takes a few days.'}</span>
             <button className="btn" type="submit" disabled={add.busy}>
               Send to the team
             </button>
@@ -479,7 +479,7 @@ function BodyStep({ data, body, onDone }: StepProps & { body: Body | undefined }
         <div className="panel-foot">
           <span className="small">Pick the body you belong to. Add each one you are with.</span>
           <SocialLink className="btn ghost sm" to="/social/verify" search={{ step: 'licence' }}>
-            Not a member yet. Skip.
+            Skip: not a member yet
           </SocialLink>
         </div>
       )}
@@ -550,7 +550,7 @@ function LicenceStep({ data, onDone }: StepProps) {
               {...until.input}
             />
             <span className="hint" id="licence-until-hint">
-              The month on the licence. The tick lapses when it ends.
+              The month it expires, as printed on the licence. The tick lapses when it ends.
             </span>
             <FieldError field={until} />
           </div>
@@ -663,7 +663,7 @@ function WorkStep({ data, onDone }: StepProps) {
           )}
         </div>
         <div className="panel-foot">
-          <span className="small">Open the link signed in here. Nothing else is checked.</span>
+          <span className="small">Open the link while signed in here. That is the whole check.</span>
           <button className="btn" type="submit" disabled={work.busy}>
             Send link
           </button>
@@ -674,7 +674,7 @@ function WorkStep({ data, onDone }: StepProps) {
         <h3>Teach or research?</h3>
         <div className="row2">
           <div className="field">
-            <label htmlFor="academic-role">Your post</label>
+            <label htmlFor="academic-role">Your position</label>
             <input
               className="input"
               id="academic-role"
@@ -716,7 +716,7 @@ function WorkStep({ data, onDone }: StepProps) {
       <form className="sub" method="POST" ref={experience.form} onSubmit={submitExperience} noValidate>
         <h3>Experience</h3>
         <div className="field">
-          <label htmlFor="experience-text">In a line</label>
+          <label htmlFor="experience-text">Your experience, in one line</label>
           <input
             className="input"
             id="experience-text"

@@ -125,7 +125,7 @@ function ProfileForm({ profile }: { profile: Loaded['profile'] }) {
       </div>
       <div className="row2">
         <div className="field">
-          <label htmlFor="sector">Where you work</label>
+          <label htmlFor="sector">Sector</label>
           <select className="input" id="sector" name="sector" value={form.sector} onChange={(e) => setForm({ ...form, sector: SECTORS.find((s) => s === e.target.value) ?? '' })} {...sector.input}>
             <option value="">Not saying</option>
             {SECTORS.map((value) => (
@@ -168,14 +168,14 @@ function ProfileForm({ profile }: { profile: Loaded['profile'] }) {
         <input type="checkbox" name="creator" checked={form.creator} onChange={(e) => setForm({ ...form, creator: e.target.checked })} />
         <span>
           <b>I mainly make content</b>
-          <span className="hint">Shows the Creator flair until a credential is ticked.</span>
+          <span className="hint">Puts you on the Creator track until a credential is ticked.</span>
         </span>
       </label>
       <label className="check">
         <input type="checkbox" name="listed" checked={form.listed} onChange={(e) => setForm({ ...form, listed: e.target.checked })} />
         <span>
           <b>Show me on The List</b>
-          <span className="hint">Off, your page still works for anyone with the link.</span>
+          <span className="hint">When off, your page still works for anyone with the link.</span>
         </span>
       </label>
       {failure && (

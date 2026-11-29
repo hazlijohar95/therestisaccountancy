@@ -31,7 +31,7 @@ function Badge() {
         <section className="claim card">
           <p className="kicker">Your badge</p>
           <h1 className="title">Get ticked first.</h1>
-          <p className="lead">The badge links to your ticked claims, so it needs the seal: one account proven and one credential ticked.</p>
+          <p className="lead">The badge links to your ticked claims, so it needs the seal: one account proven and one claim ticked.</p>
           {page.signedIn ? (
             <a className="btn" href={socialHref('/verify')}>
               Get ticked
@@ -68,7 +68,7 @@ function Badge() {
                 <use href="#seal" />
               </svg>
               <span>
-                <b>Ticked on TRIA</b> · {badge.credential ?? 'Member'}
+                <b>Ticked on TRIA</b>{badge.credential && ` · ${badge.credential}`}
               </span>
             </span>
           </div>

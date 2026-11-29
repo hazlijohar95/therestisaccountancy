@@ -52,7 +52,7 @@ function Request() {
         <section className="panel card" aria-labelledby="done-title">
           <p className="kicker">Request sent</p>
           <h1 className="head" id="done-title">
-            Thanks. We will be in touch.
+            Thanks. Your request is with the team.
           </h1>
           <p>
             Someone on the team reads every request. We email <b>{sent}</b> either way.

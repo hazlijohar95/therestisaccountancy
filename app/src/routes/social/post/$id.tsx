@@ -113,7 +113,7 @@ function Thread() {
         <Back />
         {view.locked === 'licensed' ? (
           <div className="card empty">
-            <h1 className="head">This post is in the practitioners’ room.</h1>
+            <h1 className="head">This post is in the Practitioners’ room.</h1>
             <p>Practitioners talk shop there. It needs a ticked licence to read.</p>
             {view.signedIn ? (
               <a className="btn sm" href={socialHref('/verify?step=licence')}>
@@ -127,14 +127,14 @@ function Thread() {
           </div>
         ) : (
           <div className="card empty">
-            <h1 className="head">This post is in the members’ room.</h1>
-            <p>The members’ room is for club members. Join the club to read it and post there.</p>
+            <h1 className="head">This post is in the Members’ room.</h1>
+            <p>The Members’ room is for club members. Join the club to read it and post there.</p>
             <a className="btn sm" href={clubHref('/join')}>
               Join the club
             </a>
             {!view.signedIn && (
               <p className="small">
-                Already a member? <a href={signIn}>Sign in</a>.
+                Already in the club? <a href={signIn}>Sign in</a>.
               </p>
             )}
           </div>
@@ -337,7 +337,7 @@ function Reply({ reply, post, viewer, signedIn, editing }: { reply: ReplyCard; p
 
   const toggleAccept = async () => {
     const outcome = await (reply.accepted ? unaccept : accept).run({ reply: reply.id });
-    if (outcome) say(outcome.ok ? { tone: 'quiet', text: reply.accepted ? 'No longer the answer.' : 'Marked as the answer.' } : { tone: 'error', text: outcome.message });
+    if (outcome) say(outcome.ok ? { tone: 'quiet', text: reply.accepted ? 'No longer the accepted answer.' : 'Accepted as the answer.' } : { tone: 'error', text: outcome.message });
   };
   const report = useReport({ target: 'reply', id: reply.id, about: `the reply from ${reply.author.name}` });
   const canRemove = reply.mine || viewer.admin;
@@ -387,7 +387,7 @@ function Reply({ reply, post, viewer, signedIn, editing }: { reply: ReplyCard; p
               {reply.editedAt && <span>edited</span>}
             </span>
           </span>
-          <Menu label={`More for the reply from ${reply.author.name}`} className="post-menu">
+          <Menu label={`More actions for the reply from ${reply.author.name}`} className="post-menu">
             <CopyLinkItem path={`/post/${post.id}#reply-${reply.id}`} />
             {reply.editable && (
               <SocialLink className="menu-item" to="/social/post/$id" params={{ id: String(post.id) }} search={{ sort: search.sort, edit: `reply-${reply.id}` }} hash={`reply-${reply.id}`}>
@@ -425,7 +425,7 @@ function Reply({ reply, post, viewer, signedIn, editing }: { reply: ReplyCard; p
               <svg aria-hidden="true">
                 <use href="#tk" />
               </svg>
-              {reply.accepted ? 'Unmark as the answer' : 'Mark as the answer'}
+              Accept as the answer
             </button>
           )}
         </div>
@@ -500,7 +500,7 @@ function ReplyForm({ post, sealed }: { post: Post; sealed: boolean }) {
       <label htmlFor="reply-body" className="sr-only">
         Your reply
       </label>
-      <textarea className="input" id="reply-body" name="body" rows={2} maxLength={FLOOR_LIMITS.body} placeholder={`Reply to ${post.author.name}. What you’d do, and why.`} value={body} onChange={(e) => setBody(e.target.value)} {...field.input} />
+      <textarea className="input" id="reply-body" name="body" rows={2} maxLength={FLOOR_LIMITS.body} placeholder={`Reply to ${post.author.name}`} value={body} onChange={(e) => setBody(e.target.value)} {...field.input} />
       <FieldError field={field} />
       {sealed && (
         <label className="check">
@@ -512,7 +512,7 @@ function ReplyForm({ post, sealed }: { post: Post; sealed: boolean }) {
         </label>
       )}
       <div className="row-end">
-        <span className="small">Cite the standard or section if you lean on one.</span>
+        <span className="small">Say what you’d do and why. Cite the standard or section if you lean on one.</span>
         <button className="btn sm" type="submit">
           Reply
         </button>

@@ -16,7 +16,7 @@ export const Route = createFileRoute('/social/claim/$token')({
     if (!page.invitation) pageStatus(404);
     return page;
   },
-  head: () => ({ meta: [...socialTitle('Your invite'), { name: 'description', content: 'People in accountancy want to follow you on The Rest Is Accountancy Social.' }, noindex] }),
+  head: () => ({ meta: [...socialTitle('Your nomination'), { name: 'description', content: 'People in accountancy want to follow you on The Rest Is Accountancy Social.' }, noindex] }),
   component: Claim,
 });
 
@@ -48,11 +48,11 @@ function Claim() {
     return (
       <div className="page narrow">
         <section className="claim card" aria-labelledby="claim-title">
-          <p className="kicker">Invite</p>
+          <p className="kicker">Nomination</p>
           <h1 className="title" id="claim-title">
             Deleted.
           </h1>
-          <p className="lead">We removed the nomination and won’t invite you again.</p>
+          <p className="lead">We deleted the nomination and won’t invite you again.</p>
           <SocialLink className="btn" to="/social">
             Go to the Floor
           </SocialLink>
@@ -64,7 +64,7 @@ function Claim() {
     return (
       <div className="page narrow">
         <div className="card empty">
-          <h1 className="head">This invite has been used or withdrawn.</h1>
+          <h1 className="head">This nomination link has been used or withdrawn.</h1>
           <p>If you were sent it and it never worked, email {site.inbox}, or ask to join and the team reads your request.</p>
           <div className="actions">
             <SocialLink className="btn sm" to="/social/request">
@@ -82,9 +82,9 @@ function Claim() {
     <div className="page narrow">
       <section className="claim card" aria-labelledby="claim-title">
         <span className="tape slap" aria-hidden="true">
-          you’re on the list
+          you’ve been nominated
         </span>
-        <p className="kicker">Invite · {invitation.platform}</p>
+        <p className="kicker">Nomination · {invitation.platform}</p>
         <h1 className="title" id="claim-title">
           @{invitation.handle}, people want to follow you here.
         </h1>
@@ -95,14 +95,14 @@ function Claim() {
           <div>
             <p className="kicker">Public right now</p>
             <p>
-              <b>Nothing.</b> Your listing stays private until you claim it.
+              <b>Nothing.</b> Your nomination stays private until you claim it.
             </p>
           </div>
           <div>
             <p className="kicker">If you claim it</p>
             <ul className="plain-list">
               <li>Your handle shows on The List.</li>
-              <li>You add ticks for your credentials.</li>
+              <li>You can get your credentials ticked.</li>
               <li>You can leave any time.</li>
             </ul>
           </div>
@@ -138,15 +138,15 @@ function Claim() {
               </button>
             ) : (
               <SocialLink className="btn" to="/social/edit">
-                Claim your handle first
+                Claim your Social handle first
               </SocialLink>
             )}
             <SocialLink className="btn ghost" {...here} search={{ confirm: 'decline' }}>
-              Not for me
+              Delete nomination
             </SocialLink>
           </div>
         )}
-        {signedIn && !hasProfile && <p className="small">Claim your handle, then open this link again to claim the invite.</p>}
+        {signedIn && !hasProfile && <p className="small">Claim your Social handle, then open this link again to claim the nomination.</p>}
         {!signedIn && <p className="small">You join with your name and email. We never see your {invitation.platform} password.</p>}
       </section>
     </div>

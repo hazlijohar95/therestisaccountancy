@@ -74,13 +74,13 @@ function Said({ notice: n }: { notice: Notice }) {
     case 'accepted':
       return (
         <>
-          <b>{n.actor.name}</b> marked your reply as the answer to “{n.title}”.
+          <b>{n.actor.name}</b> accepted your reply as the answer to “{n.title}”.
         </>
       );
     case 'useful':
       return (
         <>
-          <b>{n.actor.name}</b> found your {n.target} useful on “{n.title}”.
+          <b>{n.actor.name}</b> marked your {n.target} on “{n.title}” useful.
         </>
       );
     case 'follow':
@@ -92,7 +92,7 @@ function Said({ notice: n }: { notice: Notice }) {
     case 'rating':
       return (
         <>
-          <b>{n.actor.name}</b> rated your answer to #{n.number} <b>{ratingName(n.rating)}</b>.
+          <b>{n.actor.name}</b> rated your answer to Problem #{n.number}: <b>{ratingName(n.rating)}</b>.
         </>
       );
     case 'cosign-request':
@@ -116,7 +116,7 @@ function Said({ notice: n }: { notice: Notice }) {
     case 'not-ticked':
       return (
         <>
-          Not ticked: <b>{n.label}</b>. Your email has the team’s reason.
+          Not ticked: <b>{n.label}</b>. The team emailed you the reason.
         </>
       );
     case 'renewal':
@@ -124,7 +124,7 @@ function Said({ notice: n }: { notice: Notice }) {
     case 'nominee-joined':
       return (
         <>
-          <b>{n.account}</b>, whom you nominated, claimed their invite.
+          <b>{n.account}</b> joined. You nominated them.
         </>
       );
   }
@@ -235,7 +235,7 @@ function CosignRequest({ request: { entry, author }, answer }: { request: Cosign
     onConfirm: () => answer(entry.id, 'signed'),
   });
   const decline = useConfirm({
-    title: `Decline ${author.name}’s entry?`,
+    title: `Decline to co-sign ${author.name}’s entry?`,
     body: 'They are told you declined, without a reason. You can’t change your answer later.',
     confirm: 'Decline',
     danger: false,
@@ -256,11 +256,11 @@ function CosignRequest({ request: { entry, author }, answer }: { request: Cosign
         </span>
       </div>
       <dl className="entry-mini">
-        <dt>Work</dt>
+        <dt>Type of work</dt>
         <dd>
           {entry.service} · {entry.industry}
         </dd>
-        <dt>Band</dt>
+        <dt>Size band</dt>
         <dd>{entry.band}</dd>
         <dt>Framework</dt>
         <dd>{entry.framework}</dd>
