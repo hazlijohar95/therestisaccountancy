@@ -11,7 +11,7 @@ const NOMINATED = { yes: 'Nominated. Private until they claim it.', already: 'Yo
 
 export const Route = createFileRoute('/social/list')({
   validateSearch: z.object({
-    topic: z.enum(TOPICS).optional().catch(undefined),
+    topic: z.preprocess((topic) => (topic === 'Co sec' ? 'Company secretarial' : topic), z.enum(TOPICS).optional()).catch(undefined),
     track: z.enum(TRACKS).optional().catch(undefined),
     nominated: z.enum(['yes', 'already']).optional().catch(undefined),
   }),

@@ -58,7 +58,7 @@ const qualified = (name: string): BodyStatus => ({ name, track: 'qualified' });
 
 /** Each body, with its website for the team checking a claim. 'other' is any body not listed: its claims need a document. */
 export const BODIES = [
-  { id: 'mia', name: 'MIA', region: 'MY', site: 'https://www.mia.org.my', statuses: [qualified('Member'), qualified('Chartered Accountant')] },
+  { id: 'mia', name: 'MIA', region: 'MY', site: 'https://www.mia.org.my', statuses: [qualified('Associate Member'), qualified('Chartered Accountant')] },
   { id: 'micpa', name: 'MICPA', region: 'MY', site: 'https://www.micpa.com.my', statuses: [qualified('Member')] },
   { id: 'ctim', name: 'CTIM', region: 'MY', site: 'https://www.ctim.org.my', statuses: [training('Student'), qualified('Associate'), qualified('Fellow')] },
   { id: 'maicsa', name: 'MAICSA', region: 'MY', site: 'https://www.maicsa.org.my', statuses: [training('Student'), qualified('Associate'), qualified('Fellow')] },
@@ -175,11 +175,11 @@ export const reasonsFor = (target: ReportTarget) => REPORT_REASONS.filter((reaso
 export const REPORT_NOTE_MAX = 500;
 
 /** What people post about. A profile picks any of these, and The List filters by them. */
-export const TOPICS = ['Audit', 'Tax', 'Reporting', 'FP&A', 'Co sec', 'Careers', 'AI & tools'] as const;
+export const TOPICS = ['Audit', 'Tax', 'Reporting', 'FP&A', 'Company secretarial', 'Careers', 'AI & tools'] as const;
 export type Topic = (typeof TOPICS)[number];
 
 /** Where a member works. */
-export const SECTORS = ['Practice', 'Commercial', 'Academia', 'Public sector', 'Student'] as const;
+export const SECTORS = ['Public practice', 'Commerce and industry', 'Academia', 'Public sector', 'Student'] as const;
 export type Sector = (typeof SECTORS)[number];
 
 /** Jurisdictions a member works in. Posts carry one too, or 'Any'. */
@@ -256,13 +256,13 @@ export type Rating = (typeof RATINGS)[number]['id'];
 export const RATING_IDS = RATINGS.map((rating) => rating.id);
 
 /** Casebook entries: the kind of work, never the client. Bands and years only. */
-export const SERVICES = ['Audit', 'Tax', 'Reporting', 'Advisory', 'FP&A', 'Co sec'] as const;
+export const SERVICES = ['Audit', 'Tax', 'Reporting', 'Advisory', 'FP&A', 'Company secretarial'] as const;
 export type Service = (typeof SERVICES)[number];
-export const INDUSTRIES = ['Manufacturing', 'Plantation', 'Property', 'Retail', 'Tech', 'Financial services', 'Public sector', 'Non-profit'] as const;
+export const INDUSTRIES = ['Manufacturing', 'Plantation', 'Property', 'Retail', 'Technology', 'Financial services', 'Public sector', 'Non-profit'] as const;
 export type Industry = (typeof INDUSTRIES)[number];
 export const BANDS = ['Under RM5m', 'RM5m–50m', 'RM50m–500m', 'Over RM500m'] as const;
 export type Band = (typeof BANDS)[number];
-export const FRAMEWORKS = ['MFRS', 'MPERS', 'IFRS', 'SFRS(I)', 'Tax law', 'Companies Act', 'Not applicable'] as const;
+export const FRAMEWORKS = ['MFRS', 'MPERS', 'IFRS', 'SFRS(I)', 'Tax legislation', 'Companies Act 2016', 'Not applicable'] as const;
 export type Framework = (typeof FRAMEWORKS)[number];
 export const ENGAGEMENT_ROLES = ['Associate', 'Senior', 'Manager', 'Senior manager', 'Director', 'Partner', 'In-house'] as const;
 export type EngagementRole = (typeof ENGAGEMENT_ROLES)[number];

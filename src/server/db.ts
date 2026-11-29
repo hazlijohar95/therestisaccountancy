@@ -648,6 +648,21 @@ const MIGRATIONS: readonly string[] = [
   ALTER TABLE payments ADD COLUMN currency TEXT NOT NULL DEFAULT 'MYR';
   ALTER TABLE listings ADD COLUMN country TEXT NOT NULL DEFAULT 'MY';
   `,
+  /* Social's lists in the profession's own words. MIA grants Chartered Accountant and Associate Member (mia.org.my), never
+     a plain "Member". Topic lists are JSON arrays of whole names, so swapping the quoted name touches nothing else. */
+  `
+  UPDATE claims SET status_level = 'Associate Member', label = 'MIA · Associate Member'
+    WHERE kind = 'body' AND body_id = 'mia' AND status_level = 'Member';
+  UPDATE profiles SET
+    topics = replace(topics, '"Co sec"', '"Company secretarial"'),
+    sector = CASE sector WHEN 'Practice' THEN 'Public practice' WHEN 'Commercial' THEN 'Commerce and industry' ELSE sector END;
+  UPDATE nominators SET topics = replace(topics, '"Co sec"', '"Company secretarial"');
+  UPDATE problems SET tag = 'Company secretarial' WHERE tag = 'Co sec';
+  UPDATE casebook SET
+    service = CASE service WHEN 'Co sec' THEN 'Company secretarial' ELSE service END,
+    industry = CASE industry WHEN 'Tech' THEN 'Technology' ELSE industry END,
+    framework = CASE framework WHEN 'Tax law' THEN 'Tax legislation' WHEN 'Companies Act' THEN 'Companies Act 2016' ELSE framework END;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

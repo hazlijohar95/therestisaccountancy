@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createClub } from './club.ts';
-import { migrate } from './db.ts';
+import { BANDS, ENGAGEMENT_ROLES } from '../data/social.ts';
+import { migrate, SCHEMA_VERSION } from './db.ts';
 import { openDatabase } from './node-db.ts';
 import type { Result } from './result.ts';
 import { at, DAY, SITE, socialWorld, unmergeBoard } from './social-fixtures.ts';
 import { createSocialProfiles, sealOf, trackOf, type ProfileFields } from './social-profiles.ts';
+import { createStore } from './store.ts';
 
 const PASSWORD = 'correct horse battery';
 
@@ -17,7 +19,7 @@ const reason = <T, R extends string>(result: Result<T, R>): R | null => (result.
 
 const fields = (changes: Partial<ProfileFields> = {}): ProfileFields => ({
   headline: 'Tax agent. Explains Malaysian tax one case at a time.',
-  sector: 'Practice',
+  sector: 'Public practice',
   city: 'Penang',
   jurisdictions: ['MY'],
   topics: ['Tax'],
@@ -155,7 +157,7 @@ test('the member edits their profile, and The List shows only listed profiles th
   const saved = value(w.social.save(priya.id, null, fields({ topics: ['Tax', 'Audit'], jurisdictions: ['SG', 'MY'] })));
   assert.deepEqual(saved.topics, ['Audit', 'Tax'], 'kept in the registry order');
   assert.deepEqual(saved.jurisdictions, ['MY', 'SG']);
-  assert.equal(saved.sector, 'Practice');
+  assert.equal(saved.sector, 'Public practice');
   value(w.social.save(aina.id, null, fields({ topics: ['Audit'], creator: true })));
 
   assert.deepEqual(w.social.list().map((e) => e.profile.handle), ['priyataxes', 'aina'], 'equal points: the longest here first');
@@ -359,4 +361,32 @@ test('saving a profile claims the handle first when there is none, and keeps the
   assert.equal(w.profiles.ownProfile(siti.id)?.headline, 'Club host.');
   assert.equal(value(w.profiles.save(aina.memberId, 'somethingelse', fields({ city: 'Ipoh' }))).handle, 'aina', 'a handle, once claimed, stays');
   assert.equal(w.profiles.ownProfile(aina.memberId)?.city, 'Ipoh');
+});
+
+test('profiles, claims and casebook entries saved under the old list names read back under the new ones', async () => {
+  const at = new Date('2026-11-26T02:00:00Z').toISOString();
+  const db = openDatabase(':memory:', SCHEMA_VERSION - 1);
+  const store = createStore(db, () => new Date(at));
+  const { memberId } = value(store.socialProfiles.signUp({ name: 'Priya', email: 'priya@firm.my', handle: 'priya' }, { via: 'team' }));
+  const sql = (statement: string, ...params: (string | number)[]) => db.prepare(statement).run(...params);
+  sql(`UPDATE profiles SET sector = 'Commercial', topics = '["Tax","Co sec"]' WHERE member_id = ?`, memberId);
+  sql(`INSERT INTO claims (member_id, kind, body_id, label, status_level, source, state, created_at, decided_at) VALUES (?, 'body', 'mia', 'MIA · Member', 'Member', 'register', 'ticked', ?, ?)`, memberId, at, at);
+  sql(`INSERT INTO claims (member_id, kind, body_id, label, status_level, source, state, created_at, decided_at) VALUES (?, 'body', 'acca', 'ACCA · Member', 'Member', 'register', 'ticked', ?, ?)`, memberId, at, at);
+  sql(`INSERT INTO casebook (member_id, service, industry, band, framework, year, role, created_at) VALUES (?, 'Co sec', 'Tech', ?, 'Companies Act', '2024', ?, ?)`, memberId, BANDS[0], ENGAGEMENT_ROLES[0], at);
+  sql(`INSERT INTO casebook (member_id, service, industry, band, framework, year, role, created_at) VALUES (?, 'Audit', 'Retail', ?, 'Tax law', '2024', ?, ?)`, memberId, BANDS[0], ENGAGEMENT_ROLES[0], at);
+
+  migrate(db);
+
+  const profile = store.socialProfiles.ownProfile(memberId);
+  assert.equal(profile?.sector, 'Commerce and industry');
+  assert.deepEqual(profile?.topics, ['Tax', 'Company secretarial']);
+  assert.deepEqual(
+    store.socialClaims.mine(memberId).claims.map((c) => [c.label, c.status]).sort(),
+    [['ACCA · Member', 'Member'], ['MIA · Associate Member', 'Associate Member']],
+    'only MIA’s plain Member changes; ACCA grants Member',
+  );
+  assert.deepEqual(
+    store.socialCasebook.entries(memberId).map((e) => [e.service, e.industry, e.framework]).sort(),
+    [['Audit', 'Retail', 'Tax legislation'], ['Company secretarial', 'Technology', 'Companies Act 2016']],
+  );
 });

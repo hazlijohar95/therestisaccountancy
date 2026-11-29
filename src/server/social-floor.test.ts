@@ -467,7 +467,7 @@ test('a paying member with no handle reads the members’ room, and claims a han
 });
 
 test('the club’s board moves into the members’ room; posts by removed members and deleted ones stay behind', async () => {
-  const w = world(SCHEMA_VERSION - 3); // The schema before the board moved: the CPE reminders column, and payment currencies and listing countries, came after it.
+  const w = world(SCHEMA_VERSION - 4); // The schema before the board moved: the CPE reminders column, payment currencies and listing countries, and Social's renamed lists came after it.
   const aina = await w.joined('Aina', 'aina@firm.my', 'aina');
   const abu = await w.joined('Abu', 'abu@firm.my', 'abu');
   const tan = await w.clubJoined('Tan', 'tan@practice.my');
