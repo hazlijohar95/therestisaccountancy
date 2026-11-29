@@ -20,8 +20,8 @@ export function CheckpointCard() {
   // Keep the last question so its content stays on screen through the exit animation.
   const [shown, setShown] = useState<{ course: Course; index: number } | null>(null);
   const [choice, setChoice] = useState<number | null>(null);
-  /** The server's verdict on the current choice: right with its explanation, wrong, or still checking. */
-  const [verdict, setVerdict] = useState<{ correct: true; why: string } | { correct: false } | "checking" | null>(null);
+  /** The server's verdict on the current choice: right with its explanation, wrong, still checking, or never reached. */
+  const [verdict, setVerdict] = useState<{ correct: true; why: string } | { correct: false } | "checking" | "failed" | null>(null);
 
   useEffect(() => {
     if (course && pending !== null) {
@@ -41,7 +41,10 @@ export function CheckpointCard() {
     setVerdict("checking");
     actions.answerReview(shown.course, shown.index, i).then(
       (answer) => setVerdict(answer.correct ? { correct: true, why: answer.why } : { correct: false }),
-      () => setVerdict(null),
+      () => {
+        setChoice(null);
+        setVerdict("failed");
+      },
     );
   };
 
@@ -82,7 +85,8 @@ export function CheckpointCard() {
                     );
                   })}
                 </RadioGroup>
-                <div role="status" className={typeof verdict === "object" && verdict ? `feedback feedback--${verdict.correct ? "right" : "wrong"}` : undefined}>
+                <div role="status" className={typeof verdict === "object" && verdict ? `feedback feedback--${verdict.correct ? "right" : "wrong"}` : verdict === "failed" ? "feedback feedback--wrong" : undefined}>
+                  {verdict === "failed" && "Answer not sent. Check your connection and choose again."}
                   {typeof verdict === "object" && verdict && (
                     <>
                       <strong>{verdict.correct ? "Correct." : "Not quite."}</strong> {verdict.correct ? verdict.why : "Try again. It doesn’t count against you."}

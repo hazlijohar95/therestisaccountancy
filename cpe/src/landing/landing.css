@@ -348,10 +348,19 @@
   opacity: 0;
   transition: opacity 0.15s var(--motion-ease);
 }
-.el-scrub:hover .el-scrub__thumb,
-.el-scrub__thumb:focus-visible,
+@media (hover: hover) {
+  .el-scrub:hover .el-scrub__thumb {
+    opacity: 1;
+  }
+}
+/* Base UI focuses a hidden range input inside the thumb, so the thumb itself never matches :focus-visible. */
+.el-scrub__thumb:has(:focus-visible),
 .el-scrub__thumb[data-dragging] {
   opacity: 1;
+}
+.el-scrub__thumb:has(:focus-visible) {
+  outline: 2px solid var(--l-ink);
+  outline-offset: 2px;
 }
 .el-player__times {
   display: flex;
@@ -1128,6 +1137,12 @@
   }
   .l-nav__actions .l-btn--white {
     display: none;
+  }
+  .l-nav__inner {
+    gap: var(--space-3);
+  }
+  .landing .lockup__mark {
+    width: 96px;
   }
   .l-ctas .l-btn {
     flex: 1;

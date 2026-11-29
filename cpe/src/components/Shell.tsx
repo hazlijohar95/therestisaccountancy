@@ -65,7 +65,7 @@ export function Rail({ path }: { path: string }) {
             const phase = phaseOf(state, c);
             return (
               <li key={c.id}>
-                <Link href={`/course/${c.id}`} className={`librow${path === `/course/${c.id}` ? " librow--on" : ""}`}>
+                <Link href={`/course/${c.id}`} className={`librow${path === `/course/${c.id}` ? " librow--on" : ""}`} aria-current={path === `/course/${c.id}` ? "page" : undefined}>
                   <Cover course={c} size="sm" />
                   <span className="librow__text">
                     <span className="librow__title">{c.title}</span>

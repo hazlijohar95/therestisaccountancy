@@ -2,7 +2,7 @@ import { Button } from "@base-ui/react/button";
 import { Copy } from "../../components/Icons.tsx";
 import type { MytDate } from "../../domain/calendar.ts";
 import { hours, type LedgerLine } from "../../domain/ledger.ts";
-import { toasts as toast } from "../../toasts.ts";
+import { failure, toasts as toast } from "../../toasts.ts";
 import { PortalTick } from "./parts.tsx";
 
 /** Day first, 27/11/2026: the usual order in Malaysia. The format MIA's portal takes is not confirmed. */
@@ -12,7 +12,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
   const copy = () =>
     navigator.clipboard.writeText(value).then(
       () => toast.add({ title: `${label} copied`, description: value }),
-      () => toast.add({ title: "Could not copy", description: "Select the text and copy it instead." }),
+      () => failure("Couldn’t copy", "Select the text and copy it instead."),
     );
   return (
     <Button className="copyfield" onClick={() => void copy()} aria-label={`Copy ${label.toLowerCase()}: ${value}`} title={value}>

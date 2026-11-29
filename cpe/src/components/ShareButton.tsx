@@ -1,6 +1,6 @@
 import { Button } from "@base-ui/react/button";
 import type { Course } from "../domain/types.ts";
-import { toasts } from "../toasts.ts";
+import { failure, toasts } from "../toasts.ts";
 import { Share } from "./Icons.tsx";
 
 /** The browser's own share sheet where it has one, and otherwise the course's address on the clipboard. */
@@ -12,7 +12,7 @@ export function ShareButton({ course }: { course: Course }) {
         await navigator.share({ title: course.title, text: course.dek, url });
       } catch (error) {
         // Closing the share sheet is a choice, not a failure.
-        if (!(error instanceof DOMException && error.name === "AbortError")) toasts.add({ title: "Couldn’t share the course", type: "error" });
+        if (!(error instanceof DOMException && error.name === "AbortError")) failure("Couldn’t share the course", "Copy the address from the browser bar instead.");
       }
       return;
     }
@@ -20,7 +20,7 @@ export function ShareButton({ course }: { course: Course }) {
       await navigator.clipboard.writeText(url);
       toasts.add({ title: "Link copied", description: "Only club members can open it." });
     } catch {
-      toasts.add({ title: "Couldn’t copy the link", description: url, type: "error" });
+      failure("Couldn’t copy the link", `Copy it yourself: ${url}`);
     }
   };
   return (

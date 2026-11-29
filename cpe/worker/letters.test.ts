@@ -16,7 +16,7 @@ const links = (lines: readonly CpeLine[]) => lines.flatMap((l) => (typeof l === 
 
 const certificate: Certificate = {
   id: "TRIA-FT-20261231-ABCDEFGHJK",
-  courseId: "five-threats",
+  courseId: "independence-in-practice",
   version: 1,
   issuedAt: "2026-12-31T16:30:00Z",
   name: "Aina Rahman",
@@ -43,6 +43,12 @@ test("a certificate email gives the course, credit, ethics minutes, the Malaysia
   assert.match(words, /MIA membership no\. CA 12345, Lim & Co\./);
   assert.deepEqual(links(letter.lines), [`${CPE}/certificate/${certificate.id}`, `${CPE}/verify/${certificate.id}`]);
   assert.doesNotMatch(text(certificateLetter({ ...certificate, tags: { tax: 90 }, miaNumber: null, company: null }, null, CPE).lines), /ethics|MIA membership/);
+});
+
+test("a sample course's certificate email says its credit does not count, and claims no Appendix V credit", () => {
+  const words = text(certificateLetter({ ...certificate, courseId: "five-threats" }, null, CPE).lines);
+  assert.match(words, /does not count towards MIA CPE/);
+  assert.doesNotMatch(words, /Credit:|Appendix V/);
 });
 
 let next = 0;

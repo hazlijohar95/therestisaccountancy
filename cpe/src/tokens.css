@@ -77,6 +77,8 @@
   --line: color-mix(in srgb, var(--color-ink) 12%, var(--color-paper));
   --line-strong: color-mix(in srgb, var(--color-ink) 22%, var(--color-paper));
   --alert: var(--color-redline);
+  /* Keyboard focus. Flipped to paper on ink surfaces. */
+  --focus: var(--ink);
   --gutter: max(16px, 3vw);
   --rail: 264px;
   --bar: 84px;

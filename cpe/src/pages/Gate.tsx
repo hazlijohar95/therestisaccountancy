@@ -11,7 +11,10 @@ export function Gate() {
       <div className="page narrow" data-test="gate-error">
         <p className="eyebrow">CPE</p>
         <h1 className="display">Couldn’t load.</h1>
-        <p className="lead">{session.message} Check your connection and reload the page.</p>
+        <p className="lead">{session.message}</p>
+        <button type="button" className="pill pill--ink" onClick={() => location.reload()} data-test="reload">
+          Reload
+        </button>
       </div>
     );
   }
@@ -21,7 +24,7 @@ export function Gate() {
         <p className="eyebrow">CPE · The Rest Is Accountancy</p>
         <h1 className="display">Sign in with the club.</h1>
         <p className="lead">CPE comes with club membership. Sign in with your club account and you’ll come straight back here.</p>
-        <a className="pill pill--cpe" href={session.signIn} data-test="sign-in">
+        <a className="pill pill--ink" href={session.signIn} data-test="sign-in">
           Sign in <Arrow />
         </a>
         <p className="muted">
@@ -35,7 +38,7 @@ export function Gate() {
       <p className="eyebrow">Signed in as {session.member.name}</p>
       <h1 className="display">Membership needed.</h1>
       <p className="lead">CPE is part of paid club membership. Once your membership is paid, come back and your courses will be here.</p>
-      <a className="pill pill--cpe" href={session.pay} data-test="pay">
+      <a className="pill pill--ink" href={session.pay} data-test="pay">
         Pay for membership <Arrow />
       </a>
     </div>

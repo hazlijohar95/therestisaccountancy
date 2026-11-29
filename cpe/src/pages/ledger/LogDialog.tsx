@@ -151,7 +151,7 @@ export function LogDialog() {
             </Field.Root>
           )}
         </div>
-        <Button type="submit" className="pill pill--cpe sheet__submit" data-test="log-submit">
+        <Button type="submit" className="pill pill--ink sheet__submit" data-test="log-submit">
           Add to My CPE
         </Button>
       </Form>

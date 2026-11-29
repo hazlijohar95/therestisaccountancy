@@ -2,6 +2,7 @@ import { Button } from "@base-ui/react/button";
 import { Meter } from "@base-ui/react/meter";
 import { useState } from "react";
 import { api } from "../api.ts";
+import { Confirm } from "../components/Confirm.tsx";
 import { Close, Download } from "../components/Icons.tsx";
 import { Ring } from "../components/Ring.tsx";
 import { formatDay, mytDate, yearOf } from "../domain/calendar.ts";
@@ -10,7 +11,7 @@ import { activities, evaluate, type Capped, type Check } from "../domain/mia.ts"
 import { activityNames, itemOf } from "../domain/subjects.ts";
 import { Link } from "../router.tsx";
 import { useActions, useAppState } from "../state.tsx";
-import { toasts as toast } from "../toasts.ts";
+import { failure, toasts as toast } from "../toasts.ts";
 import { Declare } from "./ledger/Declare.tsx";
 import { LogDialog } from "./ledger/LogDialog.tsx";
 import { PortalTick, saving } from "./ledger/parts.tsx";
@@ -33,14 +34,16 @@ export function Ledger() {
   const undeclared = inYear.filter((l) => required?.undeclared.includes(l.id));
   const setDeclared = (id: string, declared: boolean) => void saving(actions.setDeclared(id, declared));
   const [emailing, setEmailing] = useState(false);
+  const [confirming, setConfirming] = useState<LedgerLine | null>(null);
 
   const emailReport = async () => {
     setEmailing(true);
     try {
       const sent = await api("POST /api/report/email", { body: { year } });
-      toast.add(sent.sent ? { title: `${year} report emailed`, description: `Sent to ${sent.to.join(" and ")}.` } : { title: "Not sent", description: "The email did not go. Try again in a moment." });
+      if (sent.sent) toast.add({ title: `${year} report emailed`, description: `Sent to ${sent.to.join(" and ")}.` });
+      else failure("Not sent", "The email did not go. Try again in a moment.");
     } catch (e) {
-      toast.add({ title: "Not sent", description: e instanceof Error ? e.message : "Try again." });
+      failure("Not sent", e instanceof Error ? e.message : "Try again.");
     } finally {
       setEmailing(false);
     }
@@ -55,10 +58,16 @@ export function Ledger() {
     URL.revokeObjectURL(url);
   };
 
-  const remove = async (line: LedgerLine) => {
+  // An unverified entry cannot be logged again as it was, so it is confirmed first instead of offering Undo.
+  const remove = (line: LedgerLine) => {
+    if (line.source === "unverified") setConfirming(line);
+    else void unlog(line);
+  };
+
+  const unlog = async (line: LedgerLine) => {
     const entry = state.logged.find((e) => e.id === line.id);
     const declared = state.declared.includes(line.id);
-    if (!(await saving(actions.unlog(line.id)))) return;
+    if (!(await saving(actions.unlog(line.id), undefined, "Entry not removed"))) return;
     if (!entry || entry.source !== "self-reported") return;
     const { id: _id, source: _source, ...again } = entry;
     const id = toast.add({
@@ -182,6 +191,17 @@ export function Ledger() {
         )}
       </section>
       <div className="fineprint">Progress is saved to your club account. Sample course credits do not count towards MIA CPE.</div>
+      <Confirm
+        open={confirming !== null}
+        title={`Remove “${confirming?.title ?? ""}”?`}
+        body="This certificate was saved before accounts existed. Once removed, it can’t be brought back."
+        action="Remove entry"
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => {
+          if (confirming) void unlog(confirming);
+          setConfirming(null);
+        }}
+      />
     </div>
   );
 }
@@ -233,19 +253,18 @@ function Row({ line, capped, onDeclared, onRemove }: { line: LedgerLine; capped:
       </td>
       <td className="ledger__record">
         {line.certificateId ? (
-          <Link href={`/certificate/${line.certificateId}`} className="tag tag--ink">
+          <Link href={`/certificate/${line.certificateId}`} className="tag tag--earned">
             Certificate
           </Link>
         ) : (
           <span className="logged">
-            <span className="tag" title={line.source === "unverified" ? "A certificate this browser made before accounts. It was never checked, so it counts as your own record." : "Logged by you."}>
-              {line.source === "unverified" ? "Unverified" : "Logged"}
-            </span>
+            <span className="tag">{line.source === "unverified" ? "Unverified" : "Logged"}</span>
             <Button className="ghost-icon ghost-icon--sm" onClick={() => onRemove(line)} aria-label={`Remove ${line.title}`} data-test="remove-entry">
               <Close width={16} height={16} />
             </Button>
           </span>
         )}
+        {line.source === "unverified" && <span className="outside">Saved by this browser before accounts. Never checked, so it counts as your own record.</span>}
       </td>
       <td className="ledger__portal" data-label="In MIA portal">
         {rule.kind === "structured" ? <PortalTick checked={line.declaredToMia} onChange={(checked) => onDeclared(line.id, checked)} title={line.title} /> : <span className="muted">Not declared</span>}

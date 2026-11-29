@@ -21,15 +21,20 @@ export async function api<K extends RouteKey>(route: K, ...[call]: object extend
   const [method, pattern] = split(route);
   const parts = partsOf(call ?? {});
   const raw = parts.body instanceof Blob;
-  const res = await fetch(pathOf(pattern, parts), {
-    method,
-    credentials: "same-origin",
-    headers: parts.body === undefined || raw ? {} : { "content-type": "application/json" },
-    body: parts.body === undefined ? null : parts.body instanceof Blob ? parts.body : JSON.stringify(parts.body),
-    keepalive: parts.keepalive ?? false,
-  });
+  let res: Response;
+  try {
+    res = await fetch(pathOf(pattern, parts), {
+      method,
+      credentials: "same-origin",
+      headers: parts.body === undefined || raw ? {} : { "content-type": "application/json" },
+      body: parts.body === undefined ? null : parts.body instanceof Blob ? parts.body : JSON.stringify(parts.body),
+      keepalive: parts.keepalive ?? false,
+    });
+  } catch {
+    throw new Refused(0, "Couldn’t reach CPE. Check your connection and try again.");
+  }
   const data: unknown = res.headers.get("content-type")?.includes("application/json") ? await res.json() : null;
-  if (!res.ok) throw new Refused(res.status, isError(data) ? data.error : `The server answered ${res.status}.`);
+  if (!res.ok) throw new Refused(res.status, isError(data) ? data.error : "CPE couldn’t do that just now. Try again in a moment.");
   // The one unchecked step: JSON off the wire is trusted to be the reply this route's handler is typed to return.
   // Checking it would need a validator for every reply type; the server is built from the same table instead.
   return data as Reply<K>;

@@ -7,6 +7,7 @@ import { formatDay, mytDate, yearOf, type MytDate } from "../src/domain/calendar
 import { checkName, entriesOf, ethicsMinutes, headline, hours, toCsv } from "../src/domain/ledger.ts";
 import { activities, evaluate } from "../src/domain/mia.ts";
 import type { AppState, Certificate } from "../src/domain/progress.ts";
+import { isSample, SAMPLE_STATEMENT } from "../src/domain/facts.ts";
 import { itemOf } from "../src/domain/subjects.ts";
 import type { CpeLetter, CpeLine } from "./identity.ts";
 
@@ -38,7 +39,9 @@ export function certificateLetter(cert: Certificate, cc: string | null, cpeUrl: 
       `Issued to ${cert.name}.`,
       ...whose(cert.miaNumber, cert.company),
       `Completed on ${formatDay(mytDate(new Date(cert.issuedAt)))}, Malaysian time, with ${cert.correct} of ${cert.total} in the assessment.`,
-      `Credit: ${hours(Math.round(cert.credits * 60))} hours${ethics > 0 ? `, of which ${ethics} minutes on ethics` : ""}. Appendix V ${itemOf("online-course")}, online learning, assessed.`,
+      isSample(cert.courseId)
+        ? SAMPLE_STATEMENT
+        : `Credit: ${hours(Math.round(cert.credits * 60))} hours${ethics > 0 ? `, of which ${ethics} minutes on ethics` : ""}. Appendix V ${itemOf("online-course")}, online learning, assessed.`,
       { href: at(cpeUrl, `/certificate/${cert.id}`), label: "Open the certificate" },
       "Sign in to save it as a PDF. Anyone can check it on the public register:",
       { href: at(cpeUrl, `/verify/${cert.id}`) },

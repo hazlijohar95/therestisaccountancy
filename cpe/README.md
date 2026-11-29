@@ -41,7 +41,7 @@ Edit a script in `worker/seed/catalog.ts` and rerun the command. New courses are
 - `src/tokens.css` mirrors the token names and values from therestisaccountancy.com, then adds the CPE layer on top: the sub-brand green (`--cpe`, the green of columnar ledger pads) and a radius scale. The green has one job only: play, progress and earned credit.
 - The wordmark in `src/assets/tria-wordmark.svg` is the club's own file, inlined unaltered.
 - Cover art is generated in `src/components/Cover.tsx` in the club's image language: a black grid panel, a halftone object, tape and the red tick.
-- Interactive parts are Base UI (`@base-ui/react`): Dialog for review questions and ledger forms, AlertDialog for reset, Slider for the waveform scrubber, Select, RadioGroup, ToggleGroup, Field, Form, NumberField, Progress, Meter, Toast and Tooltip. They ship unstyled and are styled in `src/styles.css` through their data attributes.
+- Interactive parts are Base UI (`@base-ui/react`): Dialog for review questions and ledger forms, AlertDialog to confirm what cannot be undone, Slider for the waveform scrubber, Select, RadioGroup, ToggleGroup, Field, Form, NumberField, Progress, Meter, Toast and Tooltip. They ship unstyled and are styled in `src/styles.css` through their data attributes.
 - The layout follows Spotify's model in light mode: a rail, a library, shelves, a persistent player bar, and a tab bar on phones.
 
 ## How it is built

@@ -79,7 +79,7 @@ export function PresenterAdmin({ presenters, onSaved }: { presenters: readonly P
             <p className="muted">Address: /presenters/{editing.presenter.slug}</p>
           )}
           <p className="muted">Changes show on every course that names this presenter, including versions already published.</p>
-          {problem && <p className="notice" role="alert">{problem}</p>}
+          {problem && <p className="notice notice--alert" role="alert">{problem}</p>}
           <span className="row">
             <Button className="pill pill--ink pill--sm" onClick={() => void save()} disabled={!editing.presenter.name.trim() || !editing.presenter.slug} data-test="save-presenter">
               Save presenter

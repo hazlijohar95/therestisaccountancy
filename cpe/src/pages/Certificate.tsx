@@ -10,7 +10,7 @@ import type { Certificate } from "../domain/progress.ts";
 import { itemOf } from "../domain/subjects.ts";
 import { Link } from "../router.tsx";
 import { useAppState } from "../state.tsx";
-import { toasts as toast } from "../toasts.ts";
+import { failure, toasts as toast } from "../toasts.ts";
 import { NotFound } from "./NotFound.tsx";
 
 /** Where anyone can check a certificate on the public register. */
@@ -22,9 +22,11 @@ export function CertificateSheet({ cert, name, registered = null }: { cert: Cert
   const ethics = cert.tags.ethics ?? 0;
   return (
     <article className="cert">
-      <div className="cert__watermark" aria-hidden>
-        SAMPLE
-      </div>
+      {isSample(cert.courseId) && (
+        <div className="cert__watermark" aria-hidden>
+          SAMPLE
+        </div>
+      )}
       <header className="cert__head">
         <Logo />
         <span className="tnum">Certificate of completion</span>
@@ -104,9 +106,10 @@ export function CertificatePage({ id }: { id: string }) {
     setSending(true);
     try {
       const sent = await api("POST /api/certificates/:id/email", { params: { id: cert.id } });
-      toast.add(sent.sent ? { title: "Certificate emailed", description: `Sent to ${sent.to.join(" and ")}.` } : { title: "Not sent", description: "The email did not go. Try again in a moment." });
+      if (sent.sent) toast.add({ title: "Certificate emailed", description: `Sent to ${sent.to.join(" and ")}.` });
+      else failure("Not sent", "The email did not go. Try again in a moment.");
     } catch (e) {
-      toast.add({ title: "Not sent", description: e instanceof Error ? e.message : "Try again." });
+      failure("Not sent", e instanceof Error ? e.message : "Try again.");
     } finally {
       setSending(false);
     }

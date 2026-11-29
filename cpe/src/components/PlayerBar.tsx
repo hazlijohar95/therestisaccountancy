@@ -1,14 +1,13 @@
-import { Select } from "@base-ui/react/select";
-import { Toggle } from "@base-ui/react/toggle";
 import { formatTime } from "../domain/courses.ts";
 import { coverage, progressOf } from "../domain/progress.ts";
-import { RATES, usePlayer } from "../player.tsx";
+import { usePlayer } from "../player.tsx";
 import { Link } from "../router.tsx";
 import { useAppState } from "../state.tsx";
 import { Cover } from "./Cover.tsx";
 import { Tip } from "./Tip.tsx";
-import { Back, Check, Forward } from "./Icons.tsx";
+import { Back, Forward } from "./Icons.tsx";
 import { PlayButton } from "./PlayButton.tsx";
+import { PlayerSettings } from "./PlayerSettings.tsx";
 import { Ring } from "./Ring.tsx";
 import { Scrubber } from "./Scrubber.tsx";
 
@@ -52,17 +51,7 @@ export function PlayerBar() {
         </div>
       </div>
       <div className="pbar__right">
-        <Toggle
-          className="speed"
-          pressed={player.handsFree}
-          onPressedChange={player.setHandsFree}
-          aria-label="Hands-free: review questions wait for the end of the episode"
-          title="Hands-free: review questions wait for the end of the episode"
-          data-test="hands-free"
-        >
-          {player.handsFree ? "Hands-free on" : "Hands-free off"}
-        </Toggle>
-        <SpeedSelect />
+        <PlayerSettings />
         <span className="pbar__heard" title="Share of the episode you have heard">
           <Ring slices={[{ value: heard, tone: "var(--cpe)" }]} total={1} size={28} stroke={4} />
           <span className="tnum">{Math.floor(heard * 100)}%</span>
@@ -72,40 +61,5 @@ export function PlayerBar() {
         <PlayButton course={course} size="sm" />
       </div>
     </div>
-  );
-}
-
-const RATE_ITEMS = RATES.map((r) => ({ value: r, label: `${r}×` }));
-
-function SpeedSelect() {
-  const player = usePlayer();
-  return (
-    <Select.Root
-      items={RATE_ITEMS}
-      value={player.rate}
-      onValueChange={(v) => {
-        if (v !== null) player.setRate(v);
-      }}
-    >
-      <Select.Trigger className="speed" aria-label="Playback speed" data-test="rate">
-        <Select.Value />
-      </Select.Trigger>
-      <Select.Portal>
-        <Select.Positioner side="top" sideOffset={8} alignItemWithTrigger={false} className="menu-positioner">
-          <Select.Popup className="menu">
-            <Select.List>
-              {RATE_ITEMS.map((r) => (
-                <Select.Item key={r.value} value={r.value} className="menu__item" data-test={`rate-${r.value}`}>
-                  <Select.ItemText>{r.label}</Select.ItemText>
-                  <Select.ItemIndicator className="menu__tick">
-                    <Check width={16} height={16} />
-                  </Select.ItemIndicator>
-                </Select.Item>
-              ))}
-            </Select.List>
-          </Select.Popup>
-        </Select.Positioner>
-      </Select.Portal>
-    </Select.Root>
   );
 }

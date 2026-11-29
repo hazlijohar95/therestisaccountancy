@@ -3,6 +3,7 @@ import { CourseFacts } from "../components/CourseFacts.tsx";
 import { Cover } from "../components/Cover.tsx";
 import { Arrow, Check, Lock } from "../components/Icons.tsx";
 import { PlayButton } from "../components/PlayButton.tsx";
+import { PlayerSettings } from "../components/PlayerSettings.tsx";
 import { Reviews } from "../components/Reviews.tsx";
 import { SaveButton } from "../components/SaveButton.tsx";
 import { ShareButton } from "../components/ShareButton.tsx";
@@ -120,6 +121,11 @@ export function CourseView({ course, preview = false }: { course: Course; previe
             <SaveButton course={course} label />
             <ShareButton course={course} />
           </>
+        )}
+        {active && (
+          <div className="actions__player">
+            <PlayerSettings />
+          </div>
         )}
       </div>
 

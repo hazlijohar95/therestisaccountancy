@@ -8,6 +8,7 @@ import { Arrow, Check, Close } from "../components/Icons.tsx";
 import { RateCourse } from "../components/Reviews.tsx";
 import type { Graded } from "../domain/api.ts";
 import { formatHours, PASS_MARK } from "../domain/courses.ts";
+import { isSample } from "../domain/facts.ts";
 import { phaseOf } from "../domain/progress.ts";
 import type { Course, PublicQuestion } from "../domain/types.ts";
 import { Link, navigate } from "../router.tsx";
@@ -143,7 +144,7 @@ function AssessmentView({ course }: { course: Course }) {
             <Input value={name} onValueChange={setName} autoComplete="name" data-test="name" />
           </Field.Root>
         )}
-        {problem && <p className="notice" role="alert">{problem}</p>}
+        {problem && <p className="notice notice--alert" role="alert">{problem}</p>}
         <Button className="pill pill--cpe" onClick={start} disabled={busy || (!alreadyCertified && !name.trim())} data-test="begin">
           Begin <Arrow />
         </Button>
@@ -185,7 +186,7 @@ function AssessmentView({ course }: { course: Course }) {
             </label>
           ))}
         </RadioGroup>
-        {problem && <p className="notice" role="alert">{problem}</p>}
+        {problem && <p className="notice notice--alert" role="alert">{problem}</p>}
         <div className="assess__nav">
           <Button className="pill pill--ghost" disabled={stage.index === 0} onClick={() => setStage({ ...stage, index: stage.index - 1 })}>
             Back
@@ -219,11 +220,16 @@ function AssessmentView({ course }: { course: Course }) {
       {passed ? (
         <div className="posted" role="status">
           <Check />{" "}
-          {graded.certificate ? `${formatHours(course.credits)} CPE added to My CPE` : "Already in My CPE. Retakes don’t count again."}
+          {isSample(course.id)
+            ? "Sample course passed. Sample credit doesn’t count, so nothing was added to My CPE."
+            : graded.certificate
+              ? `${formatHours(course.credits)} CPE added to My CPE`
+              : "Already in My CPE. Retakes don’t count again."}
         </div>
       ) : (
-        <p className="lead">Check the explanations, then retake. Options reshuffle.</p>
+        <p className="lead">Review your answers below, then retake. The options are reshuffled each time.</p>
       )}
+      {problem && <p className="notice notice--alert" role="alert">{problem}</p>}
       <div className="assess__nav">
         {passed && certificateId ? (
           <>
@@ -235,7 +241,7 @@ function AssessmentView({ course }: { course: Course }) {
         ) : (
           <>
             <Link className="pill pill--ghost" href={`/course/${course.id}`}>Re-listen</Link>
-            <Button className="pill pill--cpe" onClick={start} data-test="retake">
+            <Button className="pill pill--cpe" onClick={start} disabled={busy} data-test="retake">
               Retake <Arrow />
             </Button>
           </>

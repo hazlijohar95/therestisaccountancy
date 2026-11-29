@@ -84,7 +84,7 @@ function RateForm({ course, mine, onSaved }: { course: Course; mine: Ratings["mi
         />
       </label>
       <p className="muted rateform__note">Others see your first name and the initial of your last name.</p>
-      {problem && <p className="notice" role="alert">{problem}</p>}
+      {problem && <p className="notice notice--alert" role="alert">{problem}</p>}
       <div className="row">
         <Button className="pill pill--ink pill--sm" onClick={() => void submit()} disabled={busy || stars === 0 || unchanged || saved} data-test="rate-save">
           {mine ? "Update rating" : "Save rating"}

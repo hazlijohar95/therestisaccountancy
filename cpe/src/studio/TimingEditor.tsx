@@ -87,7 +87,7 @@ export function TimingEditor({ courseId, audio, segments, timing, aligner, onSav
     <div className="studio-timing" data-test="timing">
       <audio ref={el} src={audio.url} controls preload="metadata" className="studio-audio" />
       <div className="row">
-        <Button className="pill pill--cpe" onClick={mark} disabled={next >= segments.length} data-test="mark">
+        <Button className="pill pill--ink" onClick={mark} disabled={next >= segments.length} data-test="mark">
           Mark segment {Math.min(next, segments.length - 1) + 1} at {formatTime(now)}
         </Button>
         {aligner ? (
@@ -125,7 +125,7 @@ export function TimingEditor({ courseId, audio, segments, timing, aligner, onSav
           </li>
         ))}
       </ol>
-      {problem && <p className="notice">{problem}</p>}
+      {problem && <p className="notice notice--alert">{problem}</p>}
       {message && <p className="muted" role="status">{message}</p>}
       <Button className="pill pill--ink" onClick={save} disabled={busy || problem !== null} data-test="save-timing">
         Save timings

@@ -1,6 +1,7 @@
 import { Button } from "@base-ui/react/button";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../api.ts";
+import { Confirm } from "../components/Confirm.tsx";
 import { Arrow, Close, Plus } from "../components/Icons.tsx";
 import type { StudioCourse, StudioVersion } from "../domain/api.ts";
 import { mytDate } from "../domain/calendar.ts";
@@ -63,7 +64,7 @@ function useLoad<T>(load: () => Promise<T>, key: string): [T | null, string | nu
 
 function StudioHome() {
   const [index, error, setIndex] = useLoad(() => api("GET /api/studio"), "index");
-  if (error) return <p className="notice">{error}</p>;
+  if (error) return <p className="notice notice--alert">{error}</p>;
   if (!index) return <div className="page" aria-busy="true" />;
   return (
     <div className="page studio" data-test="studio">
@@ -172,8 +173,8 @@ function NewCourse() {
       <h1 className="pagetitle">New course</h1>
       <TextField label="Course id (in its address, can’t change later)" value={script.id} onChange={(id) => setScript({ ...script, id })} test="course-id" placeholder="lease-accounting-basics" />
       <Details script={script} shows={index.shows} presenters={index.presenters} onChange={setScript} />
-      {error && <p className="notice" role="alert">{error}</p>}
-      <Button className="pill pill--cpe" onClick={create} data-test="create-course">
+      {error && <p className="notice notice--alert" role="alert">{error}</p>}
+      <Button className="pill pill--ink" onClick={create} data-test="create-course">
         Create draft <Arrow />
       </Button>
     </div>
@@ -188,12 +189,13 @@ function CourseEditor({ id }: { id: string }) {
   const [status, setStatus] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const [preview, setPreview] = useState(false);
   const [uploading, setUploading] = useState<number | null>(null);
+  const [discarding, setDiscarding] = useState(false);
 
   useEffect(() => {
     if (view?.draft && !dirty) setScript(view.draft.script);
   }, [view, dirty]);
 
-  if (error ?? indexError) return <p className="notice">{error ?? indexError}</p>;
+  if (error ?? indexError) return <p className="notice notice--alert">{error ?? indexError}</p>;
   if (!view || !index) return <div className="page" aria-busy="true" />;
 
   const run = async (task: () => Promise<StudioCourse | void>, done?: string) => {
@@ -216,7 +218,7 @@ function CourseEditor({ id }: { id: string }) {
         {view.live && <VersionFacts v={view.live} />}
         <p className="lead">Published versions are fixed. Editing starts version {(view.live?.version ?? 0) + 1} as a draft.</p>
         {status && <p className={status.tone === "bad" ? "notice" : "muted"}>{status.text}</p>}
-        <Button className="pill pill--cpe" onClick={() => run(() => api("POST /api/studio/courses/:id/draft", { params: { id } }))} data-test="start-draft">
+        <Button className="pill pill--ink" onClick={() => run(() => api("POST /api/studio/courses/:id/draft", { params: { id } }))} data-test="start-draft">
           Edit as a new version <Arrow />
         </Button>
       </div>
@@ -268,7 +270,7 @@ function CourseEditor({ id }: { id: string }) {
             {preview ? "Back to editing" : "Preview"}
           </Button>
           <Button
-            className="pill pill--cpe"
+            className="pill pill--ink"
             onClick={() => run(() => api("POST /api/studio/courses/:id/publish", { params: { id } }), `Version ${draft.version} is live.`)}
             disabled={dirty || view.problems.length > 0}
             data-test="publish"
@@ -278,13 +280,13 @@ function CourseEditor({ id }: { id: string }) {
         </div>
       </header>
       {status && (
-        <p className={status.tone === "bad" ? "notice" : "posted"} role="status" data-test="studio-status">
+        <p className={status.tone === "bad" ? "notice notice--alert" : "muted"} role="status" data-test="studio-status">
           {status.text}
         </p>
       )}
       {dirty && <p className="notice">Unsaved changes. Save the draft before previewing or publishing.</p>}
       {!dirty && view.problems.length > 0 && (
-        <ul className="notice" data-test="problems">
+        <ul className="notice notice--alert" data-test="problems">
           {view.problems.map((p) => (
             <li key={p}>{p}</li>
           ))}
@@ -325,18 +327,24 @@ function CourseEditor({ id }: { id: string }) {
             <Button className="pill pill--ink" onClick={saveScript} disabled={!dirty} data-test="save-draft">
               Save draft
             </Button>
-            <Button
-              className="textbtn"
-              onClick={() =>
+            <Button className="textbtn" onClick={() => setDiscarding(true)} data-test="discard-draft">
+              Discard draft
+            </Button>
+            <Confirm
+              open={discarding}
+              title={`Discard draft v${draft.version}?`}
+              body={`This deletes the draft’s transcript, questions, audio and timings.${view.live ? "" : " The course has never been published, so the course is deleted too."} You can’t undo this.`}
+              action="Discard draft"
+              onCancel={() => setDiscarding(false)}
+              onConfirm={() => {
+                setDiscarding(false);
                 void run(async () => {
                   await api("DELETE /api/studio/courses/:id/draft", { params: { id } });
                   setDirty(false);
                   navigate("/studio");
-                })
-              }
-            >
-              Discard draft
-            </Button>
+                });
+              }}
+            />
           </div>
           <Section title="Audio">
             {draft.audio ? (

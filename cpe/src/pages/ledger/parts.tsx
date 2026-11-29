@@ -3,14 +3,14 @@ import { Dialog } from "@base-ui/react/dialog";
 import { NumberField } from "@base-ui/react/number-field";
 import type { ReactNode } from "react";
 import { Check, Close } from "../../components/Icons.tsx";
-import { toasts as toast } from "../../toasts.ts";
+import { failure, toasts as toast } from "../../toasts.ts";
 
-/** Runs a ledger change on the server and says how it went: `done` on success, the reason on failure. True when it saved. */
-export async function saving(work: Promise<void>, done?: { title: string; description?: string }): Promise<boolean> {
+/** Runs a ledger change on the server and says how it went: `done` on success, `failed` and the reason on failure. True when it saved. */
+export async function saving(work: Promise<void>, done?: { title: string; description?: string }, failed = "Not saved"): Promise<boolean> {
   try {
     await work;
   } catch (e: unknown) {
-    toast.add({ title: "Not saved", description: e instanceof Error ? e.message : "Try again." });
+    failure(failed, e instanceof Error ? e.message : "Try again.");
     return false;
   }
   if (done) toast.add(done);

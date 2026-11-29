@@ -118,7 +118,7 @@ export function Landing() {
               <p className="l-eyebrow">Try it now</p>
               <h2 className="l-h2">Listen to a sample course</h2>
             </div>
-            <p className="l-intro">Every sample here is a real course. Press play to hear one. Sign in with your club membership and listening counts towards credit.</p>
+            <p className="l-intro">Press play to hear a sample. Samples use a synthetic voice and don’t count towards CPE. Courses in the app do, once you sign in with your club membership.</p>
           </div>
           {samples.length > 0 && <SamplePlayer courses={samples} />}
         </section>
