@@ -38,12 +38,25 @@ export function SocialLayout({ chrome, children }: { chrome: Chrome; children: R
   const section = useMatches({ select: (matches) => matches.findLast((match) => match.staticData.section)?.staticData.section });
   /* The path as the visitor sees it, so signing in comes back here. */
   const here = useRouterState({ select: (state) => `${state.location.pathname.replace(/^\/social(?=\/|$)/, '') || '/'}${state.location.searchStr}` });
+  const href = useRouterState({ select: (state) => state.location.href });
   const { member, profile, unread } = chrome;
 
   useEffect(() => {
     initCommands();
     initSearch();
+    /* iOS Safari only shows :active press states once the page listens for touches. */
+    const touch = () => {};
+    document.addEventListener('touchstart', touch, { passive: true });
+    return () => document.removeEventListener('touchstart', touch);
   }, []);
+
+  /* A strip that scrolls sideways on a phone keeps its current item in view, even when it sits past the edge. */
+  useEffect(() => {
+    for (const strip of document.querySelectorAll<HTMLElement>('.scroller')) {
+      const current = strip.querySelector<HTMLElement>('[aria-current="page"]');
+      if (current && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2;
+    }
+  }, [href]);
 
   return (
     <>

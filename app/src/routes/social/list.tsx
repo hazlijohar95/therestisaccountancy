@@ -50,14 +50,14 @@ function List() {
         </p>
       )}
       <div className="list-tools">
-        <nav className="chips" aria-label="Topic">
+        <nav className="chips scroller" aria-label="Topic">
           {topicChips.map((chip) => (
             <SocialLink key={chip.label} className="chip" to="/social/list" search={filter({ topic: chip.topic })} current={chip.topic === topic}>
               {chip.label}
             </SocialLink>
           ))}
         </nav>
-        <nav className="chips" aria-label="Track">
+        <nav className="chips scroller" aria-label="Track">
           {trackChips.map((chip) => (
             <SocialLink key={chip.label} className="chip" to="/social/list" search={filter({ track: chip.track })} current={chip.track === track}>
               {chip.label}

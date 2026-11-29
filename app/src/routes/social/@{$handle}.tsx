@@ -150,7 +150,7 @@ function Profile() {
               </p>
               <NoticeLine />
             </div>
-            <nav className="tabs profile-tabs" aria-label="Profile">
+            <nav className="tabs profile-tabs scroller" aria-label="Profile">
               {tabs.map((t) => (
                 <SocialLink key={t.id} className="tab" to="/social/@{$handle}" params={{ handle: profile.handle }} search={t.id === 'credentials' ? {} : { tab: t.id }} current={t.id === tab} resetScroll={false}>
                   {t.label}
