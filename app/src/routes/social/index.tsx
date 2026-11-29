@@ -100,7 +100,7 @@ function Floor() {
           {roomName ?? 'Floor'}
         </h1>
         <div className="stream-head">
-          <nav className="tabs" aria-label="Feed">
+          <nav className="tabs scroller" aria-label="Feed">
             {FEEDS.map((f) => (
               <SocialLink key={f.id} className="tab" to="/social" search={link({ feed: f.id })} current={f.id === show}>
                 {f.label}
