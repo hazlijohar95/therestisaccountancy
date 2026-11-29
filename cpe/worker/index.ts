@@ -252,6 +252,11 @@ const routes: Route[] = [
     if (!issued) throw refuse(404, "No certificate has that id.");
     return { id: issued.id, courseId: issued.courseId, name: issued.name, title: issued.title, field: issued.field, level: issued.level, credits: issued.credits, tags: issued.tags, issuedAt: issued.issuedAt, version: issued.version };
   }),
+  route("GET /api/ratings", async (request, env) => {
+    const who = await paidMember(request, env);
+    using catalogue = await openCatalogue();
+    return catalogue.ratingsBy(who.id);
+  }),
   route("GET /api/ratings/:courseId", async (request, env, param) => {
     const courseId = check.slug(param("courseId"), "courseId");
     const who = await paidMember(request, env);

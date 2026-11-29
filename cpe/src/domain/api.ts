@@ -31,6 +31,11 @@ export interface Review {
   readonly at: string;
 }
 
+/** One of the signed-in member's own ratings, for their profile. */
+export interface OwnReview extends Review {
+  readonly courseId: string;
+}
+
 export interface Ratings {
   readonly rating: Rating | null;
   /** Reviews with a comment, newest first. */

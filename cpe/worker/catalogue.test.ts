@@ -249,6 +249,19 @@ test("reviews list only ratings with a comment, newest first, by the name they w
   assert.equal(view.canRate, false);
 });
 
+test("a member's own ratings list every course they rated, newest first, with or without a comment, and no one else's", () => {
+  let clock = Date.parse("2026-11-26T10:00:00Z");
+  const c = createCatalogue(memoryDb(), () => new Date((clock += 60_000)));
+  c.seed();
+  c.rate("five-threats", 1, "Aina A.", 5, "Sharp.");
+  c.rate("five-threats", 2, "Ravi K.", 3, "Not mine.");
+  c.rate("hour-worth", 1, "Aina A.", 4, "");
+  assert.deepEqual(c.ratingsBy(1).map((r) => [r.courseId, r.stars, r.comment]), [["hour-worth", 4, ""], ["five-threats", 5, "Sharp."]]);
+  c.rate("five-threats", 1, "Aina A.", 2, "Changed my mind.");
+  assert.deepEqual(c.ratingsBy(1).map((r) => [r.courseId, r.stars]), [["five-threats", 2], ["hour-worth", 4]], "rating again moves it to the top");
+  assert.deepEqual(c.ratingsBy(9), []);
+});
+
 test("a course is rated only once it has a published version", () => {
   const c = fresh();
   assert.equal(c.isPublished("five-threats"), true);

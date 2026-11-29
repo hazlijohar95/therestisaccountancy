@@ -1,4 +1,4 @@
-import type { Catalogue, Emailed, ReminderRun, Graded, HeardReport, LegacyImport, Ratings, ReviewAnswer, Session, Sitting, StudioCourse, StudioIndex, UploadStart, Verified } from "./api.ts";
+import type { Catalogue, Emailed, ReminderRun, Graded, HeardReport, LegacyImport, OwnReview, Ratings, ReviewAnswer, Session, Sitting, StudioCourse, StudioIndex, UploadStart, Verified } from "./api.ts";
 import type { AppState, Certificate, CourseProgress, LoggedEntry, MemberProfile, Settings } from "./progress.ts";
 import type { Audio, CourseScript, Presenter, Timing } from "./types.ts";
 
@@ -28,6 +28,7 @@ export interface Routes {
   "DELETE /api/saved/:courseId": { reply: AppState };
   "POST /api/certificates/:id/email": { reply: Emailed };
   "POST /api/report/email": { body: { year: number }; reply: Emailed };
+  "GET /api/ratings": { reply: readonly OwnReview[] };
   "GET /api/ratings/:courseId": { reply: Ratings };
   "PUT /api/ratings/:courseId": { body: { stars: number; comment: string }; reply: Ratings };
 

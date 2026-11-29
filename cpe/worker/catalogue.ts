@@ -1,4 +1,4 @@
-import type { Ratings, Review, StudioVersion, VersionStatus } from "../src/domain/api.ts";
+import type { OwnReview, Ratings, Review, StudioVersion, VersionStatus } from "../src/domain/api.ts";
 import { summarise } from "../src/domain/ratings.ts";
 import { wholeUnder, type TagMinutes } from "../src/domain/subjects.ts";
 import type { Audio, CourseScript, Field, Level, Presenter, Rating, Show, Timing } from "../src/domain/types.ts";
@@ -425,6 +425,14 @@ export function createCatalogue(db: Db, now: () => Date = () => new Date(), warn
         mine: mine ? toReview(mine) : null,
         canRate,
       };
+    },
+
+    /** Every rating the member has made, newest first. */
+    ratingsBy(memberId: number): OwnReview[] {
+      return db
+        .prepare("SELECT * FROM ratings WHERE member_id = ? ORDER BY at DESC, rowid DESC")
+        .all(memberId)
+        .map((row) => ({ ...toReview(row), courseId: text(row, "course_id") }));
     },
 
     /** A member's rating of a course. Rating again replaces the earlier one. */
