@@ -245,6 +245,12 @@ test('peer points on The List are Sound ratings from this quarter', async () => 
       ['siti', 0],
     ],
   );
+  value(w.problems.rate(priya.id, answerOf(siti.id), 'sound'));
+  assert.deepEqual(
+    w.profiles.suggestions(aina.id).map((p) => p.handle),
+    ['siti', 'priya'],
+    'who to follow ranks by peer points, as The List does',
+  );
   w.later(40 * DAY);
   assert.equal(w.profiles.list()[0]?.points, 0, 'January starts a new quarter in Malaysia');
 });

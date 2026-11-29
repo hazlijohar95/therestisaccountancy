@@ -197,6 +197,11 @@ test('follows: once each, never yourself, and counted only between people the pu
   w.db.prepare('INSERT INTO follows (follower_id, followee_id, created_at) VALUES (?, ?, ?)').run(pending.memberId, priya.id, '2026-11-26T02:00:00Z');
   assert.deepEqual(w.social.page('priyataxes', null)?.counts, { followers: 1, following: 0 }, 'an unproven follower is not counted');
 
+  const sam = await w.joined('Sam Lee', 'sam@firm.my', 'samlee');
+  assert.deepEqual(w.social.suggestions(aina.id).map((p) => p.handle), ['samlee'], 'never yourself, nor someone you follow');
+  assert.deepEqual(w.social.suggestions(null).map((p) => p.handle), ['priyataxes', 'aina', 'samlee']);
+  assert.deepEqual(w.social.suggestions(sam.id, 1).map((p) => p.handle), ['priyataxes']);
+
   assert.equal(w.social.unfollow(aina.id, 'priyataxes'), true);
   assert.equal(w.social.unfollow(aina.id, 'priyataxes'), false);
   assert.equal(w.social.page('priyataxes', aina.id)?.following, false);

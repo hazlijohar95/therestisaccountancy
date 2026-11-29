@@ -253,23 +253,13 @@ export function createSocialProfiles(db: Db, now: () => Date = () => new Date())
    * Peer points this quarter: ratings of Sound on the member's answers, from raters who hold the seal now, and saves of
    * their shelf items. A changed rating counts from when it changed.
    */
-  const peerPoints = (memberId: number): number =>
-    count(
-      db
-        .prepare(
-          `SELECT count(*) AS n FROM ratings rt JOIN answers a ON a.id = rt.answer_id
-           WHERE a.member_id = ? AND rt.verdict = 'sound' AND rt.created_at >= ? AND ${activeSql('rt.rater_id')} AND ${sealedSql('rt.rater_id')}`,
-        )
-        .get(memberId, iso(quarterStart(now()))),
-    ) +
-    count(
-      db
-        .prepare(
-          `SELECT count(*) AS n FROM saves s JOIN shelf_items i ON i.id = s.item_id
-           WHERE i.member_id = ? AND i.removed_at IS NULL AND s.created_at >= ? AND ${activeSql('s.member_id')}`,
-        )
-        .get(memberId, iso(quarterStart(now()))),
-    );
+  const pointsSql = (memberColumn: string) =>
+    `(SELECT count(*) FROM ratings rt JOIN answers a ON a.id = rt.answer_id
+      WHERE a.member_id = ${memberColumn} AND rt.verdict = 'sound' AND rt.created_at >= ? AND ${activeSql('rt.rater_id')} AND ${sealedSql('rt.rater_id')})
+     + (SELECT count(*) FROM saves s JOIN shelf_items i ON i.id = s.item_id
+      WHERE i.member_id = ${memberColumn} AND i.removed_at IS NULL AND s.created_at >= ? AND ${activeSql('s.member_id')})`;
+  const since = () => iso(quarterStart(now()));
+  const peerPoints = (memberId: number): number => count(db.prepare(`SELECT ${pointsSql('?')} AS n`).get(memberId, since(), memberId, since()));
 
   const toProfile = (row: Row): Profile => {
     const memberId = integer(row, 'member_id');
@@ -301,6 +291,16 @@ export function createSocialProfiles(db: Db, now: () => Date = () => new Date())
     const row = db.prepare(`${PROFILES} WHERE p.handle = ? AND ${PUBLIC}`).get(normaliseHandle(handle));
     return row ? toProfile(row) : null;
   };
+
+  /** The List: listed public profiles, highest peer points first, then the longest here. */
+  const list = (filter: ListFilter = {}): ListEntry[] =>
+    db
+      .prepare(`${PROFILES} WHERE p.listed = 1 AND ${PUBLIC} ORDER BY p.created_at, p.member_id`)
+      .all()
+      .map(toProfile)
+      .filter((profile) => (!filter.topic || profile.topics.includes(filter.topic)) && (!filter.track || profile.track === filter.track))
+      .map((profile) => ({ profile, points: peerPoints(profile.memberId) }))
+      .sort((a, b) => b.points - a.points);
 
   const claims = createSocialClaims(db, now);
   const casebook = createSocialCasebook(db, now);
@@ -421,15 +421,18 @@ export function createSocialProfiles(db: Db, now: () => Date = () => new Date())
       });
     },
 
-    /** The List: listed public profiles, highest peer points first, then the longest here. */
-    list(filter: ListFilter = {}): ListEntry[] {
+    list,
+
+    /** Who to follow: the top of The List, without the reader and the people they already follow. */
+    suggestions(viewerId: number | null, limit = 5): Profile[] {
       return db
-        .prepare(`${PROFILES} WHERE p.listed = 1 AND ${PUBLIC} ORDER BY p.created_at, p.member_id`)
-        .all()
-        .map(toProfile)
-        .filter((profile) => (!filter.topic || profile.topics.includes(filter.topic)) && (!filter.track || profile.track === filter.track))
-        .map((profile) => ({ profile, points: peerPoints(profile.memberId) }))
-        .sort((a, b) => b.points - a.points);
+        .prepare(
+          `${PROFILES} WHERE p.listed = 1 AND ${PUBLIC}
+           AND p.member_id != ? AND p.member_id NOT IN (SELECT followee_id FROM follows WHERE follower_id = ?)
+           ORDER BY ${pointsSql('p.member_id')} DESC, p.created_at, p.member_id LIMIT ?`,
+        )
+        .all(viewerId ?? 0, viewerId ?? 0, since(), since(), limit)
+        .map(toProfile);
     },
 
     /**
