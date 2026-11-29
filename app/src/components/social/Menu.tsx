@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
  */
 export function Menu({ label, summary, className, children }: { label?: string; summary?: ReactNode; className?: string; children: ReactNode }) {
   const menu = useRef<HTMLDetailsElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -46,23 +47,33 @@ export function Menu({ label, summary, className, children }: { label?: string; 
     };
   }, [open]);
 
+  /* A CSS entrance never starts on content a closed <details> hid, so the click that opens the menu starts it. */
+  const enter = () => {
+    const el = panel.current;
+    if (!el || menu.current?.open || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const style = getComputedStyle(el);
+    el.animate([{ opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1 }], { duration: parseFloat(style.getPropertyValue('--motion-quick')), easing: style.getPropertyValue('--motion-ease') });
+  };
+
   return (
     <details className={className ? `menu ${className}` : 'menu'} ref={menu} onToggle={(event) => setOpen(event.currentTarget.open)}>
       {summary ? (
-        <summary className="menu-pick">
+        <summary className="menu-pick" onClick={enter}>
           {summary}
           <svg aria-hidden="true">
             <use href="#i-caret" />
           </svg>
         </summary>
       ) : (
-        <summary className="menu-btn" aria-label={label}>
+        <summary className="menu-btn" aria-label={label} onClick={enter}>
           <svg aria-hidden="true">
             <use href="#i-more" />
           </svg>
         </summary>
       )}
-      <div className="menu-panel">{children}</div>
+      <div className="menu-panel" ref={panel}>
+        {children}
+      </div>
     </details>
   );
 }

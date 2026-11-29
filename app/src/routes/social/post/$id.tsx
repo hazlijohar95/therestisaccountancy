@@ -1,6 +1,6 @@
-import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, notFound, useNavigate, useRouterState } from '@tanstack/react-router';
 import { SocialLink } from '../../../components/social/SocialLink.tsx';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { z } from 'zod';
 import { FLOOR_LIMITS, jurisdictionName, POST_JURISDICTIONS, roomOf, ROOMS, trackNames } from '../../../../../src/data/social.ts';
 import { DRAFT_KEY } from '../../../../../src/lib/drafts.ts';
@@ -94,6 +94,18 @@ function Thread() {
       /* Storage can be blocked. Nothing to clear then. */
     }
   }, [search.posted]);
+
+  /* The reply a link or a new reply lands on flashes once. Not :target, which the router's pushState never updates. The
+     hash can change before a new reply renders, so this waits for the thread too, and never flashes the same one twice. */
+  const hash = useRouterState({ select: (state) => state.location.hash });
+  const flashed = useRef('');
+  useEffect(() => {
+    const landed = hash.startsWith('reply-') && hash !== flashed.current ? document.getElementById(hash) : null;
+    if (!landed) return;
+    flashed.current = hash;
+    landed.classList.add('arrived');
+    landed.addEventListener('animationend', () => landed.classList.remove('arrived'), { once: true });
+  }, [hash, view]);
 
   if (view.state === 'locked')
     return (

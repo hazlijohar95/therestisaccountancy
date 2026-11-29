@@ -122,8 +122,9 @@
   /* ---------- Atoms ---------- */
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
 
-  .btn { border-radius: var(--r-ctl); min-height: 44px; padding: .6em 1.25em; font: 600 var(--size-ui)/1 var(--font-sans); box-shadow: none; transition: background-color var(--motion-quick), color var(--motion-quick), box-shadow var(--motion-quick); }
+  .btn { border-radius: var(--r-ctl); min-height: 44px; padding: .6em 1.25em; font: 600 var(--size-ui)/1 var(--font-sans); box-shadow: none; transition: background-color var(--motion-quick), color var(--motion-quick), box-shadow var(--motion-quick), scale var(--motion-quick) var(--motion-ease); }
   .btn:active { translate: none; }
+  .btn:not(:disabled):active { scale: .97; }
   .btn.sm { min-height: 36px; padding: .45em 1em; font-size: var(--size-small); }
   .btn.ghost { background: transparent; color: var(--ink); border-color: var(--control); }
   @media (hover: hover) and (pointer: fine) { .btn.ghost:not(:disabled):hover { background: var(--hover); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); } }
@@ -214,7 +215,7 @@
     .stream-head .tab { flex: 1 0 auto; justify-content: center; }
     .pickers { padding: 0; position: relative; flex-wrap: wrap; }
     .pickers .menu { position: static; }
-    .pickers .menu-panel { left: 0; right: 0; }
+    .pickers .menu-panel { left: 0; right: 0; transform-origin: top center; }
   }
 
   /* Tabs: which view of a page, underlined like a feed's tabs. */
@@ -239,7 +240,7 @@
   .menu-pick svg { width: 16px; height: 16px; }
   @media (hover: hover) and (pointer: fine) { .menu-pick:hover { background: var(--hover); } }
   .menu[open] > .menu-pick { background: var(--hover); }
-  .menu-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 25; min-width: 210px; max-height: min(60vh, 420px); overflow: auto; overscroll-behavior: contain; padding: 6px; display: grid; gap: 1px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-up); }
+  .menu-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 25; min-width: 210px; max-height: min(60vh, 420px); overflow: auto; overscroll-behavior: contain; padding: 6px; display: grid; gap: 1px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-up); transform-origin: top right; }
   .menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; background: none; border-radius: calc(var(--r-card) - 6px); color: var(--ink); font: 500 var(--size-small)/1.2 var(--font-sans); text-align: start; text-decoration: none; white-space: nowrap; cursor: pointer; }
   .menu-item svg { width: 18px; height: 18px; flex: none; }
   @media (hover: hover) and (pointer: fine) { .menu-item:hover { background: var(--hover); } }
@@ -539,6 +540,8 @@
   .thread > .feed + .small { margin-top: var(--space-4); color: var(--muted); }
   .replies > * + * { border-top: 1px solid var(--line); }
   .replies-head { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: space-between; min-height: 48px; padding: var(--space-2) var(--space-5); }
+  /* The reply a shared link or a new reply lands on says so once, then settles. */
+  .reply.arrived::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--mark); opacity: 0; animation: social-arrived 1s var(--motion-ease); }
   .reply.pinned { background: light-dark(color-mix(in srgb, var(--mark) 16%, var(--surface)), color-mix(in srgb, var(--mark) 8%, var(--surface))); }
   .replies > :last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
   .reply.corrects { box-shadow: inset 3px 0 0 var(--alert); }
@@ -566,6 +569,15 @@
   dialog.modal > form { display: grid; gap: var(--space-4); }
   dialog.modal::backdrop { background: rgb(0 0 0 / .5); }
   dialog.modal:not([open]) { display: none; }
+  /* Opens with a short settle from just under full size and closes a little faster. Search opens from a shortcut, so it
+     stays instant. allow-discrete keeps a closing dialog on screen until its fade ends. */
+  dialog.modal:not(.search), dialog.modal:not(.search)::backdrop { opacity: 0; transition: opacity 150ms var(--motion-ease), scale 150ms var(--motion-ease), display 150ms allow-discrete, overlay 150ms allow-discrete; }
+  dialog.modal:not(.search) { scale: .97; }
+  dialog.modal:not(.search)[open], dialog.modal:not(.search)[open]::backdrop { opacity: 1; scale: 1; transition-duration: 200ms; }
+  @starting-style {
+    dialog.modal:not(.search)[open], dialog.modal:not(.search)[open]::backdrop { opacity: 0; }
+    dialog.modal:not(.search)[open] { scale: .97; }
+  }
   .modal .close { position: absolute; top: var(--space-3); right: var(--space-3); }
   .modal .head { font-size: var(--size-h3); padding-right: 40px; }
   .radios { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
@@ -635,8 +647,9 @@
   .opt:has(:checked), .opt.mine { box-shadow: inset 0 0 0 1px var(--ink); border-color: var(--ink); }
   .opt:has(:checked) .k, .opt.mine .k { background: var(--ink); color: var(--surface); border-color: var(--ink); }
   .opt:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .opt .fill { position: absolute; left: 0; bottom: 0; height: 5px; width: var(--w); z-index: 0; transition: width 900ms var(--motion-ease); }
-  .opt .fill.from-zero { width: 0; }
+  /* Full width, clipped to its share: the clip animates without relayout, and the hatch is never stretched as scale would. */
+  .opt .fill { position: absolute; left: 0; bottom: 0; height: 5px; width: 100%; z-index: 0; clip-path: inset(0 calc(100% - var(--w)) 0 0); transition: clip-path 900ms var(--motion-ease); }
+  .opt .fill.from-zero { clip-path: inset(0 100% 0 0); }
   .opt .pct { font: 400 var(--size-lead)/1 var(--font-serif); font-variant-numeric: tabular-nums; }
   .reason textarea { min-height: 110px; resize: vertical; }
   .lockline { display: flex; align-items: center; gap: var(--space-3); font-size: var(--size-small); font-weight: 600; flex-wrap: wrap; }
@@ -772,6 +785,8 @@
   .panel:has(input[name="badge-style"][value="dark"]:checked) .badge-pill { background: var(--color-night); color: var(--color-paper); box-shadow: 0 0 0 1px var(--color-pencil-dark); }
   .panel:has(input[name="badge-style"][value="dark"]:checked) .badge-pill .seal { --seal-ring: var(--color-paper); }
   .copy-row { display: flex; gap: var(--space-2); }
+  .copy-status { display: flex; align-items: center; min-height: 28px; }
+  .copy-status .stamp { font-size: var(--size-small); }
   .copy-row .input { flex: 1; min-width: 0; font-family: var(--font-pixel); font-size: var(--size-ui); }
   .mini-profile { padding: var(--space-5); display: grid; gap: var(--space-4); }
   .mini-profile .by { display: flex; gap: var(--space-3); align-items: center; }
@@ -833,3 +848,6 @@
 /* Dark mode: the seal keeps an ink core on tape, with a paper ring so it reads on night. */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"])[data-brand="social"] { --seal-ring: var(--color-paper); } }
 :root[data-theme="dark"][data-brand="social"] { --seal-ring: var(--color-paper); }
+
+/* A keyframe cannot nest inside the scope above. */
+@keyframes social-arrived { from { opacity: .3; } }

@@ -5,6 +5,7 @@ import { INVITE_DAYS, MEMBER_INVITES } from '../../../../src/data/social.ts';
 import { formatDay } from '../../../../src/lib/format.ts';
 import type { InviteState } from '../../../../src/server/social-invites.ts';
 import { useAction } from '../../components/useAction.ts';
+import { CopyStatus } from '../../components/social/CopyStatus.tsx';
 import { useCopy } from '../../components/social/useCopy.ts';
 import { createInvite, invitesPage, revokeInvite } from '../../functions/social-invites.ts';
 import { socialHref, socialSignInHref } from '../../lib/links.ts';
@@ -34,7 +35,7 @@ function Invites() {
   const revoke = useAction(revokeInvite);
   const [link, setLink] = useState<string | null>(null);
   const [revoked, setRevoked] = useState(false);
-  const { ready, status, copy } = useCopy();
+  const { ready, status, copies, copy } = useCopy();
   const failure = create.refusal?.message ?? revoke.refusal?.message ?? null;
 
   const make = async (event: FormEvent<HTMLFormElement>) => {
@@ -81,9 +82,7 @@ function Invites() {
               Copy link
             </button>
           </div>
-          <p className="small" aria-live="polite">
-            {status}
-          </p>
+          <CopyStatus status={status} copies={copies} />
         </div>
       )}
       <section className="panel card" aria-labelledby="make-title">

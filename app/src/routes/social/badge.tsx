@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Avatar } from '../../components/social/Avatar.tsx';
 import { useSignInHref } from '../../components/social/here.ts';
 import { Tick } from '../../components/social/Tick.tsx';
+import { CopyStatus } from '../../components/social/CopyStatus.tsx';
 import { useCopy } from '../../components/social/useCopy.ts';
 import { badgeCopied, badgePage } from '../../functions/social-shelf.ts';
 import { socialHref } from '../../lib/links.ts';
@@ -19,7 +20,7 @@ export const Route = createFileRoute('/social/badge')({
 function Badge() {
   const page = Route.useLoaderData();
   const signIn = useSignInHref();
-  const { ready, status, copy } = useCopy();
+  const { ready, status, copies, copy } = useCopy();
   const copied = useServerFn(badgeCopied);
   const [style, setStyle] = useState<'light' | 'dark'>('light');
   const badge = page.signedIn ? page.badge : null;
@@ -104,9 +105,7 @@ function Badge() {
               </button>
             </div>
           </div>
-          <p className="small" role="status">
-            {status}
-          </p>
+          <CopyStatus status={status} copies={copies} />
         </section>
         <aside className="aside-stack" aria-labelledby="preview-title">
           <p className="kicker" id="preview-title">
