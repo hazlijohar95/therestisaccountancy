@@ -7,6 +7,7 @@ import { useConfirm } from '../../../components/social/ConfirmDialog.tsx';
 import { CopyLink } from '../../../components/social/CopyLink.tsx';
 import { SocialLink } from '../../../components/social/SocialLink.tsx';
 import { Tick } from '../../../components/social/Tick.tsx';
+import { BodyLogo } from '../../../components/social/BodyLogo.tsx';
 import { FieldError } from '../../../components/FieldError.tsx';
 import { useAction } from '../../../components/useAction.ts';
 import {
@@ -762,7 +763,7 @@ function ClaimItem({ entry, settle }: { entry: Queue['queue']['credentials'][num
     <li className="queue-item card">
       <div className="facts">
         <p>
-          <Tick source={item.source} state="pending" /> <b>{item.label}</b>
+          <Tick source={item.source} state="pending" /> {item.bodyId && <BodyLogo id={item.bodyId} />} <b>{item.label}</b>
         </p>
         <Who who={who} />
         {item.status && <p>Exact status: {item.status}. Show it as written, never rounded up.</p>}

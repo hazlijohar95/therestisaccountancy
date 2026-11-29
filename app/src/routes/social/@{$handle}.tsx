@@ -4,6 +4,7 @@ import { SocialLink } from '../../components/social/SocialLink.tsx';
 import { useRef, useState, type FormEvent } from 'react';
 import { SERVICES, SHELF_KINDS, SHELF_LIMITS, TICK_SOURCES, VOUCHES_TO_TICK, type TickSource } from '../../../../src/data/social.ts';
 import { Avatar } from '../../components/social/Avatar.tsx';
+import { BodyLogo } from '../../components/social/BodyLogo.tsx';
 import { trackNames } from '../../../../src/data/social.ts';
 import { CopyLinkItem } from '../../components/social/CopyLinkItem.tsx';
 import { Menu } from '../../components/social/Menu.tsx';
@@ -336,7 +337,12 @@ function Claims({ page }: { page: Page }) {
                     <td>
                       <Tick source={c.source} state={c.tick} vouches={c.vouches} />
                     </td>
-                    <th scope="row" className="what">{c.label}</th>
+                    <th scope="row" className="what">
+                      <span className="with-logo">
+                        {c.bodyId && <BodyLogo id={c.bodyId} />}
+                        {c.label}
+                      </span>
+                    </th>
                     <td className="src">
                       {TICK_SOURCES[c.source].name}
                       {c.kind === 'experience' && c.vouches > 0 && ` · ${c.vouches} of ${VOUCHES_TO_TICK}`}

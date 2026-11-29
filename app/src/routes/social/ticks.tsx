@@ -7,7 +7,7 @@ const RULES = [
   ['Renewed by you.', 'Memberships and licences lapse. We remind you before each one does. Renew it in Get ticked to keep the tick.'],
   ['Lapsed is struck through.', 'A lapsed tick is struck through, not hidden. The member can still post.'],
   ['Exact status.', 'Student, Affiliate, Member, Fellow. We never round up.'],
-  ['Our marks only.', 'Bodies own their logos. We write the name and draw our own tick.'],
+  ['The tick is ours.', 'A body’s logo shows which body a claim is with, and the body owns it. The tick means our team checked the claim.'],
   ['Nominated is not public.', 'A nomination stays private until the person claims it. They can delete it.'],
   ['We keep less.', 'We store the result, not your documents. We never ask for an IC number.'],
   ['Report anything.', 'Wrong claim, fake account, or you want off The List. Use Report in the ⋯ menu on the post or profile.'],

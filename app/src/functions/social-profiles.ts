@@ -106,6 +106,7 @@ export const profilePage = createServerFn({ method: 'GET' })
       claims: ledger.claims.map((c) => ({
         id: c.id,
         kind: c.kind,
+        bodyId: c.bodyId,
         label: c.label,
         source: c.source,
         state: c.review.state,

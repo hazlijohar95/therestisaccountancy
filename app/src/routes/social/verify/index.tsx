@@ -5,6 +5,7 @@ import type { ClaimKind } from '../../../../../src/server/social-claims.ts';
 import { Avatar } from '../../../components/social/Avatar.tsx';
 import { SocialLink } from '../../../components/social/SocialLink.tsx';
 import { Tick } from '../../../components/social/Tick.tsx';
+import { BodyLogo } from '../../../components/social/BodyLogo.tsx';
 import { FieldError } from '../../../components/FieldError.tsx';
 import { useAction } from '../../../components/useAction.ts';
 import { describedBy, wireField } from '../../../lib/form.ts';
@@ -204,7 +205,12 @@ function Verify() {
                       <td>
                         <Tick source={c.source} state={c.tick} vouches={c.vouches} />
                       </td>
-                      <th scope="row" className="what">{c.label}</th>
+                      <th scope="row" className="what">
+                        <span className="with-logo">
+                          {c.bodyId && <BodyLogo id={c.bodyId} />}
+                          {c.label}
+                        </span>
+                      </th>
                       <td className="when">
                         {c.when}
                         {c.due !== null && (
@@ -371,6 +377,7 @@ function BodyStep({ data, body, onDone }: StepProps & { body: Body | undefined }
       <div className="bodies">
         {BODIES.map((b) => (
           <SocialLink key={b.id} className="body-btn" to="/social/verify" search={{ step: 'body', body: b.id }} current={body?.id === b.id && 'true'}>
+            <BodyLogo id={b.id} size="md" />
             {b.name}
             <small>{b.region}</small>
           </SocialLink>
