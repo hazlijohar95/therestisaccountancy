@@ -17,7 +17,6 @@ export const Route = createRootRoute({
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { name: 'description', content: site.description },
-      { name: 'theme-color', content: '#000000' },
       { title: site.title },
     ],
     links: [
@@ -40,8 +39,19 @@ export const Route = createRootRoute({
 function Document({ children }: { children: ReactNode }) {
   const social = useRouterState({ select: (state) => isSocialRoute(state.location.pathname) });
   return (
-    <html lang="en-GB" data-brand={social ? 'social' : 'club'} data-theme="light">
+    <html lang="en-GB" data-brand={social ? 'social' : 'club'} data-theme={social ? undefined : 'light'}>
       <head>
+        {/* Social follows the system's light or dark, and the browser's bar takes its header's colour in each. These sit here
+            rather than in head(), which keeps one meta per name. */}
+        {social ? (
+          <>
+            <meta name="color-scheme" content="light dark" />
+            <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
+            <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#16130E" />
+          </>
+        ) : (
+          <meta name="theme-color" content="#000000" />
+        )}
         <HeadContent />
       </head>
       <body>
