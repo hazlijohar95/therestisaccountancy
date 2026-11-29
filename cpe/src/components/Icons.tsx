@@ -102,3 +102,44 @@ export const Star = ({ filled = false, ...p }: SVGProps<SVGSVGElement> & { fille
     <path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" strokeLinejoin="round" fill={filled ? "currentColor" : "none"} />
   </svg>
 );
+export const Person = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+  </svg>
+);
+export const Mail = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <rect x="3.5" y="5.5" width="17" height="13" />
+    <path d="M3.5 6l8.5 7 8.5-7" />
+  </svg>
+);
+export const Doc = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M6 3.5h8.5L18.5 7.5V20.5H6z" strokeLinejoin="round" />
+    <path d="M14 3.5v4.5h4.5M9 12h6M9 15.5h6" />
+  </svg>
+);
+export const Badge = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <rect x="4" y="5" width="16" height="14" />
+    <circle cx="9.5" cy="11" r="2.2" />
+    <path d="M6.5 16a3 3 0 0 1 6 0M14.5 10H17M14.5 13.5H17" />
+  </svg>
+);
+export const Cog = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" strokeLinecap="square" />
+  </svg>
+);
+export const Chevron = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M9.5 6l6 6-6 6" strokeLinecap="square" />
+  </svg>
+);
+export const External = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9" strokeLinecap="square" />
+  </svg>
+);

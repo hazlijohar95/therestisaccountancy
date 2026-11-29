@@ -6,6 +6,7 @@ const load = {
   home: () => import("./Home.tsx"),
   search: () => import("./Search.tsx"),
   ledger: () => import("./Ledger.tsx"),
+  profile: () => import("./Profile.tsx"),
   show: () => import("./Show.tsx"),
   presenter: () => import("./Presenter.tsx"),
   course: () => import("./CoursePage.tsx"),
@@ -23,6 +24,7 @@ export const Landing = lazy(() => load.landing().then((m) => ({ default: m.Landi
 export const Home = lazy(() => load.home().then((m) => ({ default: m.Home })));
 export const Search = lazy(() => load.search().then((m) => ({ default: m.Search })));
 export const Ledger = lazy(() => load.ledger().then((m) => ({ default: m.Ledger })));
+export const Profile = lazy(() => load.profile().then((m) => ({ default: m.Profile })));
 export const ShowPage = lazy(() => load.show().then((m) => ({ default: m.ShowPage })));
 export const PresenterPage = lazy(() => load.presenter().then((m) => ({ default: m.PresenterPage })));
 export const CoursePage = lazy(() => load.course().then((m) => ({ default: m.CoursePage })));

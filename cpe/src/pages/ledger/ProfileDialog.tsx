@@ -4,7 +4,7 @@ import { Field } from "@base-ui/react/field";
 import { Form } from "@base-ui/react/form";
 import { Input } from "@base-ui/react/input";
 import { Switch } from "@base-ui/react/switch";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Close, Plus } from "../../components/Icons.tsx";
 import { formatDay, mytDate, parseMytDate, yearOf } from "../../domain/calendar.ts";
 import { rulesetFor, type Exemption } from "../../domain/mia.ts";
@@ -59,7 +59,7 @@ export function profileSummary(p: MemberProfile): string {
   return `${parts.filter(Boolean).join(", ")}.`;
 }
 
-export function ProfileDialog({ value }: { value: MemberProfile }) {
+export function ProfileDialog({ value, className = "textbtn", children = "Edit MIA details" }: { value: MemberProfile; className?: string; children?: ReactNode }) {
   const actions = useActions();
   const [open, setOpen] = useState(false);
   const [d, setD] = useState(() => toDraft(value));
@@ -78,8 +78,8 @@ export function ProfileDialog({ value }: { value: MemberProfile }) {
         setOpen(o);
       }}
       trigger={
-        <Dialog.Trigger className="textbtn" data-test="profile-edit">
-          Edit MIA details
+        <Dialog.Trigger className={className} data-test="profile-edit">
+          {children}
         </Dialog.Trigger>
       }
     >

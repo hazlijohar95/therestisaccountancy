@@ -13,6 +13,13 @@ export interface Shelf {
 
 const byDate = (a: Course, b: Course) => (a.published < b.published ? 1 : a.published > b.published ? -1 : 0);
 
+/** Courses the member has started and not yet passed: still listening, or with the assessment open. */
+export const inProgress = (courses: readonly Course[], state: AppState): Course[] =>
+  courses.filter((c) => {
+    const kind = phaseOf(state, c).kind;
+    return kind === "listening" || kind === "ready";
+  });
+
 /** Home's shelves in the order they show. An empty shelf is left out, so Home never promises what it has none of. */
 export function shelves(courses: readonly Course[], state: AppState): Shelf[] {
   const byId = new Map(courses.map((c) => [c.id, c]));
@@ -20,10 +27,7 @@ export function shelves(courses: readonly Course[], state: AppState): Shelf[] {
     {
       id: "continue",
       title: "Continue listening",
-      courses: courses.filter((c) => {
-        const kind = phaseOf(state, c).kind;
-        return kind === "listening" || kind === "ready";
-      }),
+      courses: inProgress(courses, state),
     },
     { id: "saved", title: "Saved", courses: state.saved.flatMap((id) => byId.get(id) ?? []) },
     { id: "newest", title: "Newest", courses: [...courses].sort(byDate).slice(0, SHELF_SIZE) },

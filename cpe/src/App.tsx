@@ -6,7 +6,7 @@ import { usePlayer } from "./player.tsx";
 import { Link, usePath } from "./router.tsx";
 import { useCatalogue, useSession } from "./state.tsx";
 import { Gate } from "./pages/Gate.tsx";
-import { Assessment, AuditPack, CertificatePage, CheckpointCard, CoursePage, Home, Landing, Ledger, PlayerBar, prefetchWhenIdle, PresenterPage, Search, ShowPage, Studio, ToastLayer, VerifyPage } from "./pages/index.ts";
+import { Assessment, AuditPack, CertificatePage, CheckpointCard, CoursePage, Home, Landing, Ledger, PlayerBar, prefetchWhenIdle, PresenterPage, Profile, Search, ShowPage, Studio, ToastLayer, VerifyPage } from "./pages/index.ts";
 import { NotFound } from "./pages/NotFound.tsx";
 
 const Pending = () => <div className="view" aria-busy="true" />;
@@ -16,6 +16,7 @@ type Route =
   | { page: "home" }
   | { page: "search" }
   | { page: "ledger" }
+  | { page: "profile" }
   | { page: "show"; id: string }
   | { page: "course"; id: string }
   | { page: "presenter"; id: string }
@@ -32,6 +33,7 @@ function route(pathname: string): Route {
   if ((a === "home" || a === "library") && !b) return { page: "home" };
   if (a === "search" && !b) return { page: "search" };
   if (a === "ledger" && !b) return { page: "ledger" };
+  if (a === "profile" && !b) return { page: "profile" };
   if (a === "show" && b && !c) return { page: "show", id: b };
   if (a === "course" && b && !c) return { page: "course", id: b };
   if (a === "presenters" && b && !c) return { page: "presenter", id: b };
@@ -54,6 +56,8 @@ function titleOf(r: Route, catalogue: ReturnType<typeof useCatalogue>): string {
       return "Search";
     case "ledger":
       return "My CPE";
+    case "profile":
+      return "Profile";
     case "show":
       return catalogue.shows.find((s) => s.id === r.id)?.title ?? "Show";
     case "course":
@@ -163,6 +167,7 @@ export function App() {
           {r.page === "home" && <Home />}
           {r.page === "search" && <Search />}
           {r.page === "ledger" && <Ledger />}
+          {r.page === "profile" && <Profile />}
           {r.page === "show" && <ShowPage key={r.id} id={r.id} />}
           {r.page === "course" && <CoursePage key={r.id} id={r.id} />}
           {r.page === "presenter" && <PresenterPage key={r.id} slug={r.id} />}

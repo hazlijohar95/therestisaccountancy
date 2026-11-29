@@ -28,7 +28,7 @@ function useRatings(courseId: string): [Ratings | null, (r: Ratings) => void] {
   return [ratings, setRatings];
 }
 
-function RateForm({ course, mine, onSaved }: { course: Course; mine: Ratings["mine"]; onSaved: (r: Ratings) => void }) {
+export function RateForm({ course, mine, onSaved }: { course: Course; mine: Ratings["mine"]; onSaved: (r: Ratings) => void }) {
   const { rate } = useActions();
   const [stars, setStars] = useState<number>(mine?.stars ?? 0);
   const [comment, setComment] = useState(mine?.comment ?? "");

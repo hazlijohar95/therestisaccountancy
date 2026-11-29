@@ -1,21 +1,21 @@
 import { Button } from "@base-ui/react/button";
 import { Meter } from "@base-ui/react/meter";
 import { useState } from "react";
-import { api } from "../api.ts";
 import { Confirm } from "../components/Confirm.tsx";
 import { Close, Download } from "../components/Icons.tsx";
 import { Ring } from "../components/Ring.tsx";
 import { formatDay, mytDate, yearOf } from "../domain/calendar.ts";
-import { checkName, entriesOf, ethicsMinutes, headline, hours, span, structuredOf, toCsv, yearsOf, type LedgerLine } from "../domain/ledger.ts";
+import { checkName, entriesOf, ethicsMinutes, headline, hours, span, structuredOf, yearsOf, type LedgerLine } from "../domain/ledger.ts";
 import { activities, evaluate, type Capped, type Check } from "../domain/mia.ts";
 import { activityNames, itemOf } from "../domain/subjects.ts";
 import { Link } from "../router.tsx";
 import { useActions, useAppState } from "../state.tsx";
-import { failure, toasts as toast } from "../toasts.ts";
+import { toasts as toast } from "../toasts.ts";
 import { Declare } from "./ledger/Declare.tsx";
 import { LogDialog } from "./ledger/LogDialog.tsx";
 import { PortalTick, saving } from "./ledger/parts.tsx";
 import { ProfileDialog, profileSummary } from "./ledger/ProfileDialog.tsx";
+import { downloadCsv, useEmailReport } from "./ledger/records.ts";
 import { SettingsDialog } from "./ledger/SettingsDialog.tsx";
 
 export function Ledger() {
@@ -33,30 +33,8 @@ export function Ledger() {
   const required = standing.status === "required" ? standing : null;
   const undeclared = inYear.filter((l) => required?.undeclared.includes(l.id));
   const setDeclared = (id: string, declared: boolean) => void saving(actions.setDeclared(id, declared));
-  const [emailing, setEmailing] = useState(false);
+  const report = useEmailReport();
   const [confirming, setConfirming] = useState<LedgerLine | null>(null);
-
-  const emailReport = async () => {
-    setEmailing(true);
-    try {
-      const sent = await api("POST /api/report/email", { body: { year } });
-      if (sent.sent) toast.add({ title: `${year} report emailed`, description: `Sent to ${sent.to.join(" and ")}.` });
-      else failure("Not sent", "The email did not go. Try again in a moment.");
-    } catch (e) {
-      failure("Not sent", e instanceof Error ? e.message : "Try again.");
-    } finally {
-      setEmailing(false);
-    }
-  };
-
-  const exportCsv = () => {
-    const url = URL.createObjectURL(new Blob([toCsv(lines)], { type: "text/csv" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `my-cpe-${today}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
   // An unverified entry cannot be logged again as it was, so it is confirmed first instead of offering Undo.
   const remove = (line: LedgerLine) => {
@@ -89,7 +67,7 @@ export function Ledger() {
       <header className="libhead">
         <h1 className="pagetitle">My CPE</h1>
         <div className="row">
-          <Button className="pill pill--ghost" onClick={exportCsv} disabled={lines.length === 0} data-test="export">
+          <Button className="pill pill--ghost" onClick={() => downloadCsv(lines, today)} disabled={lines.length === 0} data-test="export">
             <Download width={18} height={18} /> Export CSV
           </Button>
           <LogDialog />
@@ -147,7 +125,7 @@ export function Ledger() {
           </span>
         </div>
         <div className="standing__actions">
-          <Button className="pill pill--ghost" onClick={() => void emailReport()} disabled={emailing} data-test="email-report">
+          <Button className="pill pill--ghost" onClick={() => void report.send(year)} disabled={report.sending} data-test="email-report">
             Email my {year} report
           </Button>
           <Link href={`/ledger/${year}/pack`} className="pill pill--ghost" data-test="audit-pack">

@@ -4,7 +4,7 @@ import { phaseOf, type Phase } from "../domain/progress.ts";
 import { Link } from "../router.tsx";
 import { useAppState, useCatalogue, useSession } from "../state.tsx";
 import { Cover } from "./Cover.tsx";
-import { Check, Home, Ledger, Plus, Search } from "./Icons.tsx";
+import { Check, Home, Ledger, Person, Plus, Search } from "./Icons.tsx";
 import { Logo } from "./Logo.tsx";
 import { Ring } from "./Ring.tsx";
 
@@ -12,6 +12,7 @@ const NAV = [
   { href: "/home", label: "Home", Icon: Home },
   { href: "/search", label: "Search", Icon: Search },
   { href: "/ledger", label: "My CPE", Icon: Ledger },
+  { href: "/profile", label: "Profile", Icon: Person },
 ] as const;
 
 export function statusLabel(phase: Phase): string {

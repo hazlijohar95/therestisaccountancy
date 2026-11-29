@@ -3,13 +3,13 @@ import { Field } from "@base-ui/react/field";
 import { Form } from "@base-ui/react/form";
 import { Input } from "@base-ui/react/input";
 import { Button } from "@base-ui/react/button";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { isEmailAddress, type Settings } from "../../domain/progress.ts";
 import { useActions, useSession } from "../../state.tsx";
 import { saving, Sheet } from "./parts.tsx";
 
 /** The firm on certificates and who gets a copy of CPE emails. Mail preferences themselves stay with the club. */
-export function SettingsDialog({ value }: { value: Settings }) {
+export function SettingsDialog({ value, className = "textbtn", children = "Certificates and email" }: { value: Settings; className?: string; children?: ReactNode }) {
   const actions = useActions();
   const session = useSession();
   const [open, setOpen] = useState(false);
@@ -30,8 +30,8 @@ export function SettingsDialog({ value }: { value: Settings }) {
         setOpen(o);
       }}
       trigger={
-        <Dialog.Trigger className="textbtn" data-test="settings-edit">
-          Certificates and email
+        <Dialog.Trigger className={className} data-test="settings-edit">
+          {children}
         </Dialog.Trigger>
       }
     >
