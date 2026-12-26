@@ -370,7 +370,7 @@ test('saving a profile claims the handle first when there is none, and keeps the
 
 test('profiles, claims and casebook entries saved under the old list names read back under the new ones', async () => {
   const at = new Date('2026-11-26T02:00:00Z').toISOString();
-  const db = openDatabase(':memory:', SCHEMA_VERSION - 2); // The schema before the lists were renamed: the newsletter's letter count came after it.
+  const db = openDatabase(':memory:', SCHEMA_VERSION - 3); // The schema before the lists were renamed: the newsletter's letter count and the bot's declined requests came after it.
   const store = createStore(db, () => new Date(at));
   const { memberId } = value(store.socialProfiles.signUp({ name: 'Priya', email: 'priya@firm.my', handle: 'priya' }, { via: 'team' }));
   const sql = (statement: string, ...params: (string | number)[]) => db.prepare(statement).run(...params);

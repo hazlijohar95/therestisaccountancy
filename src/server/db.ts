@@ -667,6 +667,11 @@ const MIGRATIONS: readonly string[] = [
   CREATE TABLE confirm_letters (sent_at TEXT NOT NULL);
   CREATE INDEX confirm_letters_by_time ON confirm_letters (sent_at);
   `,
+  /* A bot asked to join as "Test User" at strangers' addresses, from 24 December 2026 (Malaysia) until it was blocked. */
+  `
+  UPDATE join_requests SET status = 'declined', decided_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+    WHERE status = 'pending' AND name = 'Test User' AND created_at >= '2026-12-23T16:00:00Z' AND created_at < '2026-12-26T03:09:18Z';
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

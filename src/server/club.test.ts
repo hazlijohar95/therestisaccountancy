@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { createClub, JOIN_ALERTS_PER_HOUR, type Club, type Invitation, type PasswordLink } from './club.ts';
-import { SCHEMA_VERSION } from './db.ts';
+import { migrate, SCHEMA_VERSION } from './db.ts';
 import { openDatabase } from './node-db.ts';
 import type { Result } from './result.ts';
 
@@ -425,4 +425,29 @@ test('the join requests waiting count as the admin page lists them, each since i
   assert.equal(club.declineRequest(abu.id), true);
   assert.deepEqual(club.waiting(), { count: 1, since: '2026-11-24T12:00:00Z' }, 'a decided request leaves the count');
   assert.equal(club.waiting().count, club.joinRequests({ decided: false }).length);
+});
+
+test('the upgrade declines the bot’s join requests from its attack, and nobody else’s', () => {
+  const db = openDatabase(':memory:', SCHEMA_VERSION - 1);
+  const ask = (name: string, email: string, at: string, status = 'pending') =>
+    db.prepare(`INSERT INTO join_requests (name, email, stage, status, created_at) VALUES (?, ?, 'I run a practice', ?, ?)`).run(name, email, status, at);
+  ask('Test User', 'bot@example.com', '2026-12-25T10:00:00Z');
+  ask('Aina', 'aina@firm.my', '2026-12-25T10:00:00Z');
+  ask('Test User', 'before@example.com', '2026-12-23T15:59:59Z');
+  ask('Test User', 'after@example.com', '2026-12-26T03:09:18Z');
+  ask('Test User', 'invited@example.com', '2026-12-25T10:00:00Z', 'invited');
+
+  migrate(db);
+
+  const requests = db.prepare('SELECT email, status, decided_at IS NOT NULL AS decided FROM join_requests ORDER BY id').all();
+  assert.deepEqual(
+    requests.map((r) => [r['email'], r['status'], r['decided']]),
+    [
+      ['bot@example.com', 'declined', 1],
+      ['aina@firm.my', 'pending', 0],
+      ['before@example.com', 'pending', 0],
+      ['after@example.com', 'pending', 0],
+      ['invited@example.com', 'invited', 0],
+    ],
+  );
 });
