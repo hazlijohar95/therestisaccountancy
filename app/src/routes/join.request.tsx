@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { join, joinSection } from '../../../src/data/club.ts';
+import { BotCheck } from '../components/BotCheck.tsx';
 import { Page } from '../components/club/Page.tsx';
 import { Field, Form } from '../components/ui/Form.tsx';
 import { Notice } from '../components/ui/Notice.tsx';
@@ -78,6 +79,7 @@ function JoinRequest() {
             <Notice tone="error" inline id="join-error">
               {result.message}
             </Notice>
+            <BotCheck />
             <button className="btn" type="submit">
               {join.label}
             </button>

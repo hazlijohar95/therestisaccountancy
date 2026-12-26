@@ -24,8 +24,16 @@ const id = `signup-${source}`;
       <div class="trap" aria-hidden="true"><input name="trap" tabindex="-1" autocomplete="off" /></div>
       <button class="btn" type="submit">Subscribe</button>
     </div>
+    <div data-bot-check></div>
   </div>
 </form>
+
+<script>
+  import { guardForm } from '../lib/bot-check.ts';
+  import { find } from '../lib/dom.ts';
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('form.signup')) guardForm(form, find('[data-bot-check]', HTMLElement, form));
+</script>
 
 <style>
   .signup { display: grid; gap: var(--space-5); }

@@ -108,7 +108,7 @@ test('accounts that joined before invites keep working and are recorded as open'
   value(w.profiles.claimHandle(owner.id, 'owner'));
   /* Back to the schema before invites (migration 23), with profiles made the old way, then upgrade again. */
   unmergeBoard(w.db);
-  w.db.exec('DROP TABLE renewal_stops; DROP TABLE sign_ins; DROP TABLE social_requests; DROP TABLE social_invites; DROP TRIGGER profiles_need_an_entry; DROP TABLE social_entries;');
+  w.db.exec('DROP TABLE confirm_letters; DROP TABLE renewal_stops; DROP TABLE sign_ins; DROP TABLE social_requests; DROP TABLE social_invites; DROP TRIGGER profiles_need_an_entry; DROP TABLE social_entries;');
   w.db.prepare('DELETE FROM schema_version WHERE version >= 23').run();
   w.db.prepare(`INSERT INTO members (email, name, joined_via, password_hash) VALUES ('old@firm.my', 'Old Timer', 'social', 'x')`).run();
   w.db.prepare(`INSERT INTO profiles (member_id, handle, created_at, updated_at) SELECT id, 'oldtimer', '2026-06-01T00:00:00Z', '2026-06-01T00:00:00Z' FROM members WHERE email = 'old@firm.my'`).run();
@@ -370,7 +370,7 @@ test('saving a profile claims the handle first when there is none, and keeps the
 
 test('profiles, claims and casebook entries saved under the old list names read back under the new ones', async () => {
   const at = new Date('2026-11-26T02:00:00Z').toISOString();
-  const db = openDatabase(':memory:', SCHEMA_VERSION - 1);
+  const db = openDatabase(':memory:', SCHEMA_VERSION - 2); // The schema before the lists were renamed: the newsletter's letter count came after it.
   const store = createStore(db, () => new Date(at));
   const { memberId } = value(store.socialProfiles.signUp({ name: 'Priya', email: 'priya@firm.my', handle: 'priya' }, { via: 'team' }));
   const sql = (statement: string, ...params: (string | number)[]) => db.prepare(statement).run(...params);

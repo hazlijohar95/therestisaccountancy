@@ -52,6 +52,7 @@ const Heading = level === 1 ? 'h1' : 'h2';
         <label for="join-trap">Leave this empty</label>
         <input id="join-trap" name="trap" type="text" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" />
       </div>
+      <div data-bot-check></div>
       <button class="btn" type="submit">{join.label}</button>
       <p class="status" id="join-status" role="status" hidden></p>
     </form>
@@ -62,6 +63,7 @@ const Heading = level === 1 ? 'h1' : 'h2';
 </section>
 
 <script>
+  import { guardForm } from '../lib/bot-check.ts';
   import { find } from '../lib/dom.ts';
 
   /* What POST /join answers when asked for JSON. Anything else counts as a failure to send. */
@@ -86,6 +88,7 @@ const Heading = level === 1 ? 'h1' : 'h2';
   };
 
   const form = find('#join-form', HTMLFormElement);
+  const guard = guardForm(form, find('[data-bot-check]', HTMLElement, form));
   const status = find('#join-status', HTMLElement, form);
   const cardName = find('#join [data-card-name]', HTMLElement);
   const text = (key: string) => form.dataset[key] ?? '';
@@ -150,13 +153,14 @@ const Heading = level === 1 ? 'h1' : 'h2';
       sent.focus();
       return;
     }
+    guard.reset();
     if (answer && code === 400 && Object.keys(answer.fields).length > 0) {
       status.hidden = true;
       for (const field of fields) show(field, answer.fields[field.key] ?? null);
       emailField.input.focus();
       return;
     }
-    say(answer && code === 429 ? answer.message : text('failed'));
+    say(answer && (code === 403 || code === 429) ? answer.message : text('failed'));
   });
 </script>
 

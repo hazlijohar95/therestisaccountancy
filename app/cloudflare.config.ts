@@ -31,6 +31,8 @@ export default defineConfig({
       EVIDENCE: bindings.r2({ name: 'better-accountant-evidence' }),
       /** The admin appointed on start. They set a password with a link from the forgot-password page. */
       ADMIN_EMAIL: bindings.secret(),
+      /** Turnstile's secret for the public forms. Its site key is in src/lib/bot-check.ts. */
+      TURNSTILE_SECRET: bindings.secret(),
       /** CHIP Collect: the secret key and brand from portal.chip-in.asia. Test keys take only test cards. */
       CHIP_SECRET_KEY: bindings.secret(),
       CHIP_BRAND_ID: bindings.secret(),

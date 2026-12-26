@@ -167,7 +167,7 @@ test('the migration leaves out members who had already paid, but not members sti
   /* Back to the schema before the getting-started emails (migration 16), undoing the social ones after it, then upgrade again. */
   unmergeBoard(w.db);
   w.db.exec('DROP TABLE renewal_stops; DROP TABLE sign_ins; DROP TABLE social_requests; DROP TABLE social_invites; DROP TRIGGER profiles_need_an_entry; DROP TABLE social_entries;');
-  w.db.exec('DROP TABLE notifications; DROP TABLE saves; DROP TABLE shelf_items; DROP TABLE roles; DROP TABLE casebook;');
+  w.db.exec('DROP TABLE confirm_letters; DROP TABLE notifications; DROP TABLE saves; DROP TABLE shelf_items; DROP TABLE roles; DROP TABLE casebook;');
   w.db.exec('DROP TABLE ratings; DROP TABLE answers; DROP TABLE problems;');
   w.db.exec('DROP TABLE reports; DROP TABLE useful; DROP TABLE floor_replies; DROP TABLE floor_posts;');
   w.db.exec('DROP TABLE nominators; DROP TABLE nominations;');

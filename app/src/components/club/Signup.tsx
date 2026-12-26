@@ -1,3 +1,4 @@
+import { BotCheck } from '../BotCheck.tsx';
 import s from './Signup.module.css';
 
 /** The free newsletter's sign-up. A plain form to /newsletter/subscribe, so it works from static pages too. */
@@ -33,6 +34,7 @@ export function Signup({
             Subscribe
           </button>
         </div>
+        <BotCheck />
       </div>
     </form>
   );

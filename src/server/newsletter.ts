@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { oneOf, optionalText, text, type Db } from './db.ts';
+import { count, oneOf, optionalText, text, type Db } from './db.ts';
 import { fail, ok, type Result } from './result.ts';
 
 /** Where an address stands with the free newsletter. Only confirmed addresses are ever sent it. */
@@ -10,6 +10,11 @@ export type SubscriberStatus = (typeof SUBSCRIBER_STATUSES)[number];
 export const CONFIRM_DAYS = 7;
 /** An address waiting to confirm gets at most one new link in this window, so the form cannot be used to flood an inbox. */
 export const CONFIRM_RESEND_GAP_MS = 10 * 60_000;
+/**
+ * Confirmation letters in any 24 hours, across all addresses. Cloudflare capped the whole account at about 180 letters
+ * a day in December 2026, so a flood of sign-ups must leave room for password links and receipts.
+ */
+export const CONFIRMS_PER_DAY = 50;
 
 /** A link to confirm an address. The token is shown once, in the letter. Only its hash is stored. */
 export interface ConfirmLink {
@@ -36,16 +41,21 @@ export function createNewsletter(db: Db, now: () => Date = () => new Date()) {
     /**
      * Asks for the newsletter at an address. A new or unsubscribed address becomes pending and gets a link; a pending
      * one gets a fresh link, unless it was sent one in the last few minutes; a confirmed one gets nothing. Null when no
-     * letter should go. The caller answers every case the same way, so the form never says who is on the list.
+     * letter should go. The caller answers every case the same way, so the form never says who is on the list. Once the
+     * day's letters are spent every address is refused alike, for the same reason.
      */
-    subscribe(email: string, source: string): ConfirmLink | null {
+    subscribe(email: string, source: string): Result<ConfirmLink | null, 'full'> {
       return db.transaction(() => {
         const at = now();
+        const dayAgo = iso(new Date(at.getTime() - DAY_MS));
+        db.prepare('DELETE FROM confirm_letters WHERE sent_at <= ?').run(dayAgo);
+        if (count(db.prepare('SELECT count(*) AS n FROM confirm_letters').get()) >= CONFIRMS_PER_DAY) return fail('full');
+
         const row = db.prepare('SELECT status, confirm_sent_at FROM subscribers WHERE email = ?').get(email);
         const status = row ? oneOf(row, 'status', SUBSCRIBER_STATUSES) : null;
-        if (status === 'confirmed') return null;
+        if (status === 'confirmed') return ok(null);
         const sentAt = row ? optionalText(row, 'confirm_sent_at') : null;
-        if (status === 'pending' && sentAt !== null && sentAt > iso(new Date(at.getTime() - CONFIRM_RESEND_GAP_MS))) return null;
+        if (status === 'pending' && sentAt !== null && sentAt > iso(new Date(at.getTime() - CONFIRM_RESEND_GAP_MS))) return ok(null);
 
         const token = randomBytes(32).toString('base64url');
         const expiresAt = iso(new Date(at.getTime() + CONFIRM_DAYS * DAY_MS));
@@ -60,7 +70,8 @@ export function createNewsletter(db: Db, now: () => Date = () => new Date()) {
              VALUES (?, 'pending', ?, ?, ?, ?, ?, ?)`,
           ).run(email, source, tokenHash(token), expiresAt, iso(at), randomBytes(16).toString('hex'), iso(at));
         }
-        return { email, token, expiresAt };
+        db.prepare('INSERT INTO confirm_letters (sent_at) VALUES (?)').run(iso(at));
+        return ok({ email, token, expiresAt });
       });
     },
 

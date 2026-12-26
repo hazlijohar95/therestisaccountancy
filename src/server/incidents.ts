@@ -3,9 +3,9 @@ import { clubClock } from '../lib/club-time.ts';
 
 /**
  * What went wrong without anyone watching: an email, a payment check, a renewal, the hourly job, a document left in R2,
- * no session to invite new members to, a queue the hosts have left waiting too long.
+ * no session to invite new members to, a queue the hosts have left waiting too long, the public forms' bot check.
  */
-export const INCIDENT_KINDS = ['email', 'payment', 'renewal', 'job', 'evidence', 'schedule', 'queue'] as const;
+export const INCIDENT_KINDS = ['email', 'payment', 'renewal', 'job', 'evidence', 'schedule', 'queue', 'bot-check'] as const;
 export type IncidentKind = (typeof INCIDENT_KINDS)[number];
 
 export interface Incident {

@@ -663,6 +663,10 @@ const MIGRATIONS: readonly string[] = [
     industry = CASE industry WHEN 'Tech' THEN 'Technology' ELSE industry END,
     framework = CASE framework WHEN 'Tax law' THEN 'Tax legislation' WHEN 'Companies Act' THEN 'Companies Act 2016' ELSE framework END;
   `,
+  `
+  CREATE TABLE confirm_letters (sent_at TEXT NOT NULL);
+  CREATE INDEX confirm_letters_by_time ON confirm_letters (sent_at);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

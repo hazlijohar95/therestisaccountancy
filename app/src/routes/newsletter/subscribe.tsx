@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
+import { BotCheck } from '../../components/BotCheck.tsx';
 import { Page } from '../../components/club/Page.tsx';
 import { Field, Form } from '../../components/ui/Form.tsx';
 import { Notice } from '../../components/ui/Notice.tsx';
@@ -59,6 +60,7 @@ function Subscribe() {
             <Notice tone="error" inline id="newsletter-error">
               {result.fields['email'] ?? result.message}
             </Notice>
+            <BotCheck />
             <button className="btn" type="submit">
               Subscribe
             </button>
