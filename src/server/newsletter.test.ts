@@ -108,3 +108,24 @@ test('letters sent again to one address count towards the allowance', () => {
   }
   assert.deepEqual(newsletter.subscribe('aina@firm.com.my', 'footer'), { ok: false, reason: 'full' });
 });
+
+test('an address that never confirms is forgotten once its link runs out, and nobody else is', () => {
+  const { newsletter, subscribe, later } = world();
+  const confirmed = subscribe('aina@firm.com.my', 'footer');
+  const left = subscribe('abu@firm.com.my', 'footer');
+  assert.ok(confirmed && left);
+  newsletter.confirm(confirmed.token);
+  newsletter.confirm(left.token);
+  const abu = newsletter.readers().find((reader) => reader.email === 'abu@firm.com.my');
+  assert.ok(abu);
+  newsletter.unsubscribe(abu.key);
+  const ignored = subscribe('stranger@example.com', 'footer');
+  assert.ok(ignored);
+  assert.equal(newsletter.prune(), 0, 'a live link is left alone');
+
+  later(CONFIRM_DAYS * DAY_MS);
+  assert.equal(newsletter.prune(), 1);
+  assert.deepEqual(newsletter.confirm(ignored.token), { ok: false, reason: 'unknown' });
+  assert.deepEqual(newsletter.readers().map((reader) => reader.email), ['aina@firm.com.my']);
+  assert.equal(newsletter.unsubscribe(abu.key), true, 'someone who left is still known to have left');
+});

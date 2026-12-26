@@ -21,7 +21,7 @@ const SENDING_AT_ONCE = 5;
 /**
  * Runs every hour: renewals that are due, reminders to pay by hand, reminders for sessions and one-to-one calls within a
  * day, ticks that lapse or are due for renewal (by email and in notifications), social sign-ups abandoned before a
- * password, dead invite links and old declined requests, documents left from decided claims, and on Monday mornings the
+ * password, newsletter sign-ups never confirmed, dead invite links and old declined requests, documents left from decided claims, and on Monday mornings the
  * week's digest. Safe to rerun.
  */
 export async function hourly(at: Date, siteUrl: string): Promise<void> {
@@ -79,6 +79,10 @@ export async function hourly(at: Date, siteUrl: string): Promise<void> {
     await step('sign-ins', async () => {
       const removed = await store.signIns.prune();
       if (removed) console.log(`Hourly job removed ${removed} expired sign-ins`);
+    });
+    await step('unconfirmed newsletter sign-ups', async () => {
+      const removed = await store.newsletter.prune();
+      if (removed) console.log(`Hourly job removed ${removed} unconfirmed newsletter sign-ups`);
     });
     /* Invite links dead for a month, and requests declined three months ago. Pending requests and live links stay. */
     await step('invites and requests', async () => {

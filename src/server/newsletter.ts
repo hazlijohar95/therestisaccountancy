@@ -104,6 +104,12 @@ export function createNewsletter(db: Db, now: () => Date = () => new Date()) {
       );
     },
 
+    /**
+     * Forgets addresses that never confirmed, once their link has run out: most were typed by someone else, and we never
+     * had their word. Confirmed and unsubscribed ones stay. How many went.
+     */
+    prune: (): number => db.prepare(`DELETE FROM subscribers WHERE status = 'pending' AND token_expires_at <= ?`).run(iso(now())).changes,
+
     /** Everyone the newsletter goes to: confirmed addresses only, oldest first. */
     readers(): Reader[] {
       return db
